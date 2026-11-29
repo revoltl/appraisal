@@ -1,12 +1,17 @@
 package com.ruivo.appraisal.compat.jei;
 
+import com.ruivo.appraisal.client.PluginBadgeRenderer;
 import com.ruivo.appraisal.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +26,7 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
             ResourceLocation.fromNamespaceAndPath("appraisal", "plugin"), PluginJeiRecipe.class);
 
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 40;
+    private static final int HEIGHT = 44;
     private static final int SLOT = 18;
     private static final int COLUMNS = 9;
     private static final int START_X = 8;
@@ -56,12 +61,25 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
     }
 
     @Override
+    public void draw(PluginJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics,
+                     double mouseX, double mouseY) {
+        Font font = Minecraft.getInstance().font;
+        for (int index = 0; index < recipe.plugins().size(); index++) {
+            int x = START_X + (index % COLUMNS) * SLOT;
+            int y = START_Y + (index / COLUMNS) * SLOT;
+            PluginBadgeRenderer.render(graphics, font, recipe.plugins().get(index), x, y);
+        }
+    }
+
+    @Override
     public void setRecipe(IRecipeLayoutBuilder builder, PluginJeiRecipe recipe, IFocusGroup focuses) {
         for (int index = 0; index < recipe.plugins().size(); index++) {
             int x = START_X + (index % COLUMNS) * SLOT;
             int y = START_Y + (index / COLUMNS) * SLOT;
             // 放在输入位，按 U 在插件上才能命中这一页。催化剂只有鉴定机。
-            builder.addInputSlot(x, y).addItemStack(recipe.plugins().get(index));
+            ItemStack stack = recipe.plugins().get(index).copy();
+            stack.setCount(stack.getMaxStackSize());
+            builder.addInputSlot(x, y).addItemStack(stack);
         }
     }
 }

@@ -74,8 +74,10 @@ public class DecayGeneratorItem extends BlockItem {
         for (int index = DecayGeneratorBlockEntity.PLUGIN_START;
              index < DecayGeneratorBlockEntity.SLOT_COUNT; index++) {
             ItemStack pluginStack = handler.getStackInSlot(index);
-            if (pluginStack.getItem() instanceof PluginItem plugin) {
-                specs.add(plugin.spec());
+            if (pluginStack.getItem() instanceof PluginItem plugin && !plugin.spec().isEmpty()) {
+                for (int count = 0; count < pluginStack.getCount(); count++) {
+                    specs.add(plugin.spec());
+                }
             }
         }
         return PluginStats.combine(specs);

@@ -60,10 +60,15 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     public static final int STORAGE_LIMIT = 64;
     public static final int COOLANT_CAPACITY = 8_000;
 
+    private PluginStats cachedStats;
+
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (slot >= PLUGIN_START) {
+                cachedStats = null;
+            }
         }
     };
 
@@ -217,13 +222,12 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         }
 
         if (!canProduce(recipe, levelValue, stats.voidEnabled(), suppressOthers, whitelist)) {
-            progress = 0;
             return;
         }
 
         int coolantCost = (int) Math.ceil(coolant.getCapacity() * stats.coolantFraction());
-        if (coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
-            progress = 0;
+        boolean coolantTick = progress % 20 == 0;
+        if (coolantTick && coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
             return;
         }
 
@@ -235,6 +239,10 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         }
 
         energy.consume(perTick);
+        if (coolantTick && coolantCost > 0) {
+            coolant.drain(coolantCost,
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        }
         progressTotal = effectiveDuration;
         progress++;
 
@@ -245,10 +253,6 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
                     stats.chanceMultiplier(), bonusChances, suppressOthers, whitelist);
             for (AppraisalDrop drop : drops) {
                 insert(new ItemStack(drop.item().value(), drop.count()));
-            }
-            if (coolantCost > 0) {
-                coolant.drain(coolantCost,
-                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             }
             if (level.random.nextDouble() < stats.blockConsumeChance()) {
                 input.shrink(1);
@@ -265,11 +269,14 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
      * 汇总九个插件槽的参数。每次调用重新计算，插件槽最多九个，开销可以忽略。
      */
     public PluginStats pluginStats() {
-        List<ItemStack> stacks = new java.util.ArrayList<>(PLUGIN_COUNT);
-        for (int i = PLUGIN_START; i < SLOT_COUNT; i++) {
-            stacks.add(inventory.getStackInSlot(i));
+        if (cachedStats == null) {
+            List<ItemStack> stacks = new java.util.ArrayList<>(PLUGIN_COUNT);
+            for (int i = PLUGIN_START; i < SLOT_COUNT; i++) {
+                stacks.add(inventory.getStackInSlot(i));
+            }
+            cachedStats = PluginAggregator.aggregate(stacks);
         }
-        return PluginAggregator.aggregate(stacks);
+        return cachedStats;
     }
 
     /**
@@ -307,7 +314,8 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
      * 堆叠十六或一的物品不会被强行存到六十四。
      */
     public int storageCapacity(Item item) {
-        return Math.min(STORAGE_LIMIT, new ItemStack(item).getMaxStackSize());
+        int base = new ItemStack(item).getMaxStackSize();
+        return (int) Math.round(base * pluginStats().stackMultiplier());
     }
 
     private static BlockState stateOf(ItemStack stack) {
@@ -378,7 +386,9 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             return ItemStack.EMPTY;
         }
         removeStorage(item, taken);
-        return new ItemStack(item, taken);
+        ItemStack stack = new ItemStack(item);
+        stack.setCount(taken);
+        return stack;
     }
 
     public boolean extractStorage(int index, Player player) {
@@ -566,6 +576,7 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         if (tag.contains("energy")) {
             energy.deserializeNBT(registries, tag.get("energy"));
         }
+        cachedStats = null;
         PluginStats stats = pluginStats();
         energy.setCapacity(energyCapacity(stats));
         energy.setTransferLimit((int) Math.round(AppraisalConfig.MACHINE_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
@@ -587,7 +598,7 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             if (item != Items.AIR) {
                 int amount = storageTag.getInt(key);
                 if (amount > 0) {
-                    storage.put(item, Math.min(amount, storageCapacity(item)));
+                    storage.put(item, amount);
                 }
             }
         }

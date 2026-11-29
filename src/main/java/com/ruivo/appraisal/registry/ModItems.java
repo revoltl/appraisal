@@ -117,7 +117,7 @@ public final class ModItems {
             "capacitor_plugin", PluginSpec.builder()
                     .put(PluginStat.CAPACITY, 0.5D)
                     .put(PluginStat.TRANSFER, 0.5D)
-                    .build());
+                    .build(), 2);
 
     public static final DeferredItem<PluginItem> PHOTOVOLTAIC_PLUGIN = registerPlugin(
             "photovoltaic_plugin", PluginSpec.builder()
@@ -133,8 +133,14 @@ public final class ModItems {
             "coolant_plugin", PluginSpec.builder()
                     .put(PluginStat.PRODUCT_CHANCE, 0.05D)
                     .put(PluginStat.APPRAISAL_SPEED, 0.05D)
-                    .put(PluginStat.COOLANT_CONSUMPTION, 0.05D)
-                    .build());
+                    .put(PluginStat.COOLANT_CONSUMPTION, 0.01D)
+                    .build(), 4);
+
+    public static final DeferredItem<PluginItem> STACKING_PLUGIN = registerPlugin(
+            "stacking_plugin", PluginSpec.builder()
+                    .put(PluginStat.STACK_SIZE, 4.0D)
+                    .installLimit(8)
+                    .build(), 2);
 
     public static final DeferredItem<PluginItem> VOID_PLUGIN = registerPlugin(
             "void_plugin", PluginSpec.builder()
@@ -179,7 +185,11 @@ public final class ModItems {
                             .build(), ChatFormatting.LIGHT_PURPLE, ModelFamily.ATTENTION, 1.0D));
 
     private static DeferredItem<PluginItem> registerPlugin(String name, PluginSpec spec) {
-        return ITEMS.register(name, () -> new PluginItem(new Item.Properties().stacksTo(1), spec));
+        return registerPlugin(name, spec, 1);
+    }
+
+    private static DeferredItem<PluginItem> registerPlugin(String name, PluginSpec spec, int maxStackSize) {
+        return ITEMS.register(name, () -> new PluginItem(new Item.Properties().stacksTo(maxStackSize), spec));
     }
 
     private ModItems() {

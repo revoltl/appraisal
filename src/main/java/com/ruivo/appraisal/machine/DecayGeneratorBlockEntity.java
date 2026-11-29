@@ -2,6 +2,7 @@ package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.AppraisalConfig;
 
+import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStats;
@@ -49,6 +50,8 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     public static final int BASE_TRANSFER = 400;
     public static final int BASE_GENERATION = 200;
 
+    private PluginStats cachedStats;
+
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
         public int getSlotLimit(int slot) {
@@ -58,6 +61,12 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (slot >= PLUGIN_START) {
+                ItemStack stack = inventory.getStackInSlot(slot);
+                if (stack.isEmpty() || stack.getItem() instanceof PluginItem) {
+                    cachedStats = null;
+                }
+            }
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
@@ -242,14 +251,14 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     }
 
     public PluginStats pluginStats() {
-        List<PluginSpec> specs = new ArrayList<>(PLUGIN_COUNT);
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-            ItemStack stack = inventory.getStackInSlot(index);
-            if (stack.getItem() instanceof PluginItem plugin) {
-                specs.add(plugin.spec());
+        if (cachedStats == null) {
+            List<ItemStack> stacks = new ArrayList<>(PLUGIN_COUNT);
+            for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
+                stacks.add(inventory.getStackInSlot(index));
             }
+            cachedStats = PluginAggregator.aggregate(stacks);
         }
-        return PluginStats.combine(specs);
+        return cachedStats;
     }
 
     public int countPlugin(PluginItem plugin) {
@@ -294,6 +303,7 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        cachedStats = null;
         PluginStats stats = pluginStats();
         energy.setCapacity((int) Math.round(
                 AppraisalConfig.DECAY_GENERATOR_CAPACITY.get() * stats.capacityMultiplier()));

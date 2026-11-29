@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CBC",
+    "BAB",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "tag": "c:chests"
+    },
+    "B": {
+      "tag": "c:barrels"
+    },
+    "A": {
+      "item": "appraisal:blank_plugin"
+    }
+  },
+  "result": {
+    "id": "appraisal:stacking_plugin",
+    "count": 1
+  }
+}

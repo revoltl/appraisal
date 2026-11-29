@@ -14,10 +14,12 @@ public class StorageHandler implements IItemHandlerModifiable {
     public static final int VISIBLE = 27;
 
     private final AppraisalMachineBlockEntity machine;
+    private final StorageView view;
     private int offset;
 
     public StorageHandler(AppraisalMachineBlockEntity machine) {
         this.machine = machine;
+        this.view = new StorageView(machine);
     }
 
     public void setOffset(int offset) {
@@ -40,13 +42,7 @@ public class StorageHandler implements IItemHandlerModifiable {
 
     @Override
     public ItemStack getStackInSlot(int slot) {
-        List<Item> keys = machine.getStorageKeys();
-        int index = offset + slot;
-        if (index < 0 || index >= keys.size()) {
-            return ItemStack.EMPTY;
-        }
-        Item item = keys.get(index);
-        return new ItemStack(item, machine.getStorage().getOrDefault(item, 0));
+        return view.stackAt(offset + slot);
     }
 
     @Override
@@ -75,7 +71,8 @@ public class StorageHandler implements IItemHandlerModifiable {
 
     @Override
     public int getSlotLimit(int slot) {
-        return AppraisalMachineBlockEntity.STORAGE_LIMIT;
+        Item item = view.itemAt(offset + slot);
+        return item == null ? 0 : machine.storageCapacity(item);
     }
 
     @Override

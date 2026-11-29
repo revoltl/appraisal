@@ -14,10 +14,12 @@ import java.util.function.IntSupplier;
 public class StorageContainer implements Container {
 
     private final AppraisalMachineBlockEntity machine;
+    private final StorageView view;
     private final IntSupplier page;
 
     public StorageContainer(AppraisalMachineBlockEntity machine, IntSupplier page) {
         this.machine = machine;
+        this.view = new StorageView(machine);
         this.page = page;
     }
 
@@ -37,13 +39,12 @@ public class StorageContainer implements Container {
 
     @Override
     public ItemStack getItem(int slot) {
-        List<Item> keys = machine.getStorageKeys();
-        int index = absolute(slot);
-        if (index < 0 || index >= keys.size()) {
-            return ItemStack.EMPTY;
-        }
-        Item item = keys.get(index);
-        return new ItemStack(item, machine.getStorage().getOrDefault(item, 0));
+        return view.stackAt(absolute(slot));
+    }
+
+    @Override
+    public int getMaxStackSize() {
+        return Integer.MAX_VALUE;
     }
 
     @Override
@@ -53,7 +54,7 @@ public class StorageContainer implements Container {
 
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
-        return machine.takeStorage(absolute(slot), AppraisalMachineBlockEntity.STORAGE_LIMIT);
+        return machine.takeStorage(absolute(slot), Integer.MAX_VALUE);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
+import com.ruivo.appraisal.plugin.tool.PluginSlotLayout;
 import com.ruivo.appraisal.plugin.tool.ToolPluginInventory;
 import com.ruivo.appraisal.registry.ModMenus;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,10 +32,9 @@ public class ToolPluginMenu extends AbstractContainerMenu {
         this.plugins = new ToolPluginInventory(tool);
 
         for (int index = 0; index < PLUGIN_SLOTS; index++) {
-            int column = index % 3;
-            int row = index / 3;
             int pluginIndex = index;
-            addSlot(new SlotItemHandler(plugins, index, 62 + column * 18, 15 + row * 18) {
+            addSlot(new SlotItemHandler(plugins, index,
+                    PluginSlotLayout.slotX(index), PluginSlotLayout.slotY(index)) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return plugins.isItemValid(pluginIndex, stack);
@@ -86,12 +86,18 @@ public class ToolPluginMenu extends AbstractContainerMenu {
         plugins.save();
     }
 
+    public ItemStack getPluginStack(int index) {
+        return plugins.getStackInSlot(index);
+    }
+
     public PluginStats getPluginStats() {
         List<PluginSpec> specs = new ArrayList<>(PLUGIN_SLOTS);
         for (int index = 0; index < PLUGIN_SLOTS; index++) {
             ItemStack stack = plugins.getStackInSlot(index);
-            if (stack.getItem() instanceof PluginItem plugin) {
-                specs.add(plugin.spec());
+            if (stack.getItem() instanceof PluginItem plugin && !plugin.spec().isEmpty()) {
+                for (int count = 0; count < stack.getCount(); count++) {
+                    specs.add(plugin.spec());
+                }
             }
         }
         return PluginStats.combine(specs);

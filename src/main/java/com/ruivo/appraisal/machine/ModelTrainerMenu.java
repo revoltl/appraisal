@@ -4,6 +4,7 @@ import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.item.ExperienceDataCardItem;
 import com.ruivo.appraisal.plugin.PluginItem;
+import com.ruivo.appraisal.plugin.tool.PluginSlotLayout;
 import com.ruivo.appraisal.registry.ModBlocks;
 import com.ruivo.appraisal.registry.ModMenus;
 import com.ruivo.appraisal.registry.ModTags;
@@ -18,6 +19,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 模型训练机菜单。主页面四个功能槽，插件页面九个插件槽，两页共用一个菜单。
@@ -49,6 +53,7 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
     public static final int PLAYER_SLOT_START = MACHINE_SLOT_COUNT;
 
     private final ModelTrainerBlockEntity machine;
+    private final List<Slot> pluginSlots = new ArrayList<>();
     private final ContainerData data;
     private final int[] cached = new int[DATA_COUNT];
     private int page = PAGE_MAIN;
@@ -109,10 +114,10 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
                 131, 30, PAGE_MAIN));
 
         for (int index = 0; index < ModelTrainerBlockEntity.PLUGIN_COUNT; index++) {
-            int column = index % 3;
-            int row = index / 3;
-            addSlot(new MachineSlot(machine.getInventory(), ModelTrainerBlockEntity.PLUGIN_START + index,
-                    62 + column * 18, 15 + row * 18, PAGE_PLUGIN));
+            MachineSlot slot = new MachineSlot(machine.getInventory(), ModelTrainerBlockEntity.PLUGIN_START + index,
+                    PluginSlotLayout.slotX(index), PluginSlotLayout.slotY(index), PAGE_PLUGIN);
+            addSlot(slot);
+            pluginSlots.add(slot);
         }
 
         for (int row = 0; row < 3; row++) {
@@ -133,6 +138,10 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
 
     public ModelTrainerBlockEntity getMachine() {
         return machine;
+    }
+
+    public ItemStack getPluginStack(int index) {
+        return pluginSlots.get(index).getItem();
     }
 
     public int getData(int index) {

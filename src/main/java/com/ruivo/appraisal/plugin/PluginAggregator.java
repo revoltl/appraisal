@@ -16,8 +16,10 @@ public final class PluginAggregator {
     public static PluginStats aggregate(Iterable<ItemStack> stacks) {
         List<PluginSpec> specs = new ArrayList<>();
         for (ItemStack stack : stacks) {
-            if (!stack.isEmpty() && stack.getItem() instanceof PluginItem plugin) {
-                specs.add(plugin.spec());
+            if (!stack.isEmpty() && stack.getItem() instanceof PluginItem plugin && !plugin.spec().isEmpty()) {
+                for (int count = 0; count < stack.getCount(); count++) {
+                    specs.add(plugin.spec());
+                }
             }
         }
         return aggregateSpecs(specs);

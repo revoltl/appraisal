@@ -21,7 +21,7 @@ import java.util.Set;
 public class ToolPluginScreen extends AbstractContainerScreen<ToolPluginMenu> {
 
     private static final ResourceLocation TEX =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_plugin.png");
+            ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
 
     private static final Set<PluginStat> TOOL_STATS = Set.of(
             PluginStat.APPRAISAL_LEVEL,
@@ -37,12 +37,13 @@ public class ToolPluginScreen extends AbstractContainerScreen<ToolPluginMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        PluginSlotBadges.render(graphics, font, menu::getPluginStack, leftPos, topPos);
         this.renderTooltip(graphics, mouseX, mouseY);
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+        graphics.blit(TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
         PluginStatPanel.render(graphics, font, menu.getPluginStats(), TOOL_STATS, leftPos, topPos);
     }
 

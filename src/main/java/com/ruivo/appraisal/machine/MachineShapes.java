@@ -11,8 +11,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class MachineShapes {
 
     public static final VoxelShape APPRAISAL_MACHINE = Shapes.or(
-            Block.box(0, 0, 0, 16, 12, 16),
-            Block.box(1, 12, 1, 15, 27, 15)
+            Block.box(0, 0, 0, 16, 13, 16),
+            Block.box(1, 13, 1, 15, 27, 15)
     );
 
     public static final VoxelShape MODEL_TRAINER = Shapes.or(

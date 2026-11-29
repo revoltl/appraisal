@@ -17,6 +17,7 @@ public enum PluginStat {
     BLOCK_CONSUMPTION("block_consumption", Format.PERCENT, false, Group.RIGHT),
     ENERGY_CONSUMPTION("energy_consumption", Format.PERCENT, false, Group.LEFT),
     COOLANT_CONSUMPTION("coolant_consumption", Format.PERCENT, false, Group.RIGHT),
+    STACK_SIZE("stack_size", Format.MULTIPLIER, true, Group.RIGHT),
     VOID("void", Format.BOOLEAN, true, Group.RIGHT),
     CAPACITY("capacity", Format.PERCENT, true, Group.LEFT),
     TRANSFER("transfer", Format.PERCENT, true, Group.LEFT),
@@ -26,6 +27,7 @@ public enum PluginStat {
     public enum Format {
         LEVEL,
         PERCENT,
+        MULTIPLIER,
         FLAT,
         BOOLEAN
     }

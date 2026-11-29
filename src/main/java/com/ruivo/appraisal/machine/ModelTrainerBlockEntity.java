@@ -81,7 +81,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     public static final int STATUS_NO_ENERGY = 9;
     public static final int STATUS_NO_COOLANT = 10;
 
-    private static final int COOLANT_TICKS_PER_CHARGE = 400;
+    private PluginStats cachedStats;
 
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -92,6 +92,9 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (slot >= PLUGIN_START) {
+                cachedStats = null;
+            }
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
@@ -117,7 +120,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     private record Entry(Item item, int count, double multiplier) {
     }
 
-    private record Plan(Block block, List<Entry> entries, int experienceCost, int duration) {
+    private record Plan(Block block, List<Entry> entries, int experienceCost, int duration, int totalCount) {
     }
 
     public ModelTrainerBlockEntity(BlockPos pos, BlockState state) {
@@ -165,19 +168,22 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         }
 
         int duration = current.duration();
-        int perTick = (int) Math.ceil((double) recipe.energy() * stats.energyMultiplier() / duration);
+        int totalCount = Math.max(1, current.totalCount());
+        int perTick = (int) Math.ceil((double) recipe.energy() * totalCount
+                * stats.energyMultiplier() / duration);
         if (perTick > 0 && energy.getEnergyStored() < perTick) {
             return;
         }
 
-        int coolantPerTick = coolantPerTick(stats);
-        if (coolantPerTick > 0 && coolant.getFluidAmount() < coolantPerTick) {
+        int coolantCost = coolantCost(stats);
+        boolean coolantTick = progress % 20 == 0;
+        if (coolantTick && coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
             return;
         }
 
         energy.consume(perTick);
-        if (coolantPerTick > 0) {
-            coolant.drain(coolantPerTick, IFluidHandler.FluidAction.EXECUTE);
+        if (coolantTick && coolantCost > 0) {
+            coolant.drain(coolantCost, IFluidHandler.FluidAction.EXECUTE);
         }
         progressTotal = duration;
         progress++;
@@ -187,11 +193,10 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     /**
-     * 训练机每刻消耗的冷却液。每四百刻消耗一次容量比例对应的量，六千刻大约十五份。
+     * 训练机每秒消耗的冷却液。按容量比例计算，每二十刻结算一次。
      */
-    private int coolantPerTick(PluginStats stats) {
-        double total = coolant.getCapacity() * stats.coolantFraction();
-        return (int) Math.ceil(total / COOLANT_TICKS_PER_CHARGE);
+    private int coolantCost(PluginStats stats) {
+        return (int) Math.ceil(coolant.getCapacity() * stats.coolantFraction());
     }
 
     /**
@@ -217,13 +222,14 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             if (recipe != null) {
                 PluginStats stats = pluginStats();
                 int duration = Math.max(1, current.duration());
+                int totalCount = Math.max(1, current.totalCount());
                 int perTick = (int) Math.ceil(
-                        (double) recipe.energy() * stats.energyMultiplier() / duration);
+                        (double) recipe.energy() * totalCount * stats.energyMultiplier() / duration);
                 if (perTick > 0 && energy.getEnergyStored() < perTick) {
                     return STATUS_NO_ENERGY;
                 }
-                int coolantPerTick = coolantPerTick(stats);
-                if (coolantPerTick > 0 && coolant.getFluidAmount() < coolantPerTick) {
+                int coolantCost = coolantCost(stats);
+                if (coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
                     return STATUS_NO_COOLANT;
                 }
             }
@@ -339,7 +345,8 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
 
         int duration = Math.max(1, (int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_TRAINING_TIME.get() / stats.speedMultiplier()));
-        return new Plan(recipe.input().representativeBlock(), entries, cost, duration);
+        int totalCount = entries.stream().mapToInt(Entry::count).sum();
+        return new Plan(recipe.input().representativeBlock(), entries, cost, duration, totalCount);
     }
 
     private Map<Item, Integer> countTrainable(ItemStack card, AppraisalRecipe recipe, int level) {
@@ -507,11 +514,14 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     public PluginStats pluginStats() {
-        List<ItemStack> stacks = new ArrayList<>(PLUGIN_COUNT);
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-            stacks.add(inventory.getStackInSlot(index));
+        if (cachedStats == null) {
+            List<ItemStack> stacks = new ArrayList<>(PLUGIN_COUNT);
+            for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
+                stacks.add(inventory.getStackInSlot(index));
+            }
+            cachedStats = PluginAggregator.aggregate(stacks);
         }
-        return PluginAggregator.aggregate(stacks);
+        return cachedStats;
     }
 
     public int countPlugin(PluginItem plugin) {
@@ -605,6 +615,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        cachedStats = null;
         PluginStats stats = pluginStats();
         energy.setCapacity((int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier()));

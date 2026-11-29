@@ -14,11 +14,12 @@ public record PluginStats(
         double generatorEfficiency,
         double coolantConsumption,
         boolean voidEnabled,
-        double solarGeneration
+        double solarGeneration,
+        double stackMultiplier
 ) {
 
     public static final PluginStats EMPTY = new PluginStats(
-            0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, false, 0.0D);
+            0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, false, 0.0D, 1.0D);
 
     /**
      * 把若干插件参数加算成一台机器的合计。纯 Java，便于单元测试。
@@ -35,6 +36,7 @@ public record PluginStats(
         double coolant = 0.0D;
         boolean voidEnabled = false;
         double solar = 0.0D;
+        double stackMultiplier = 1.0D;
 
         for (PluginSpec spec : specs) {
             level += spec.get(PluginStat.APPRAISAL_LEVEL);
@@ -48,10 +50,14 @@ public record PluginStats(
             coolant += spec.get(PluginStat.COOLANT_CONSUMPTION);
             voidEnabled |= spec.get(PluginStat.VOID) > 0.0D;
             solar += spec.get(PluginStat.SOLAR_GENERATION);
+            double stack = spec.get(PluginStat.STACK_SIZE);
+            if (stack > 0.0D) {
+                stackMultiplier *= stack;
+            }
         }
 
         return new PluginStats(level, speed, chance, block, energy, capacity, transfer,
-                generatorEfficiency, coolant, voidEnabled, solar);
+                generatorEfficiency, coolant, voidEnabled, solar, stackMultiplier);
     }
 
     public int levelBonus() {
@@ -109,6 +115,7 @@ public record PluginStats(
                 || generatorEfficiency != 0.0D
                 || coolantConsumption != 0.0D
                 || solarGeneration != 0.0D
+                || stackMultiplier != 1.0D
                 || voidEnabled;
     }
 

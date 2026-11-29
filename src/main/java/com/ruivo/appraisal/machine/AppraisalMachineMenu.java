@@ -2,6 +2,7 @@ package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.plugin.PluginItem;
+import com.ruivo.appraisal.plugin.tool.PluginSlotLayout;
 import com.ruivo.appraisal.registry.ModBlocks;
 import com.ruivo.appraisal.registry.ModMenus;
 import com.ruivo.appraisal.registry.ModTags;
@@ -15,6 +16,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 鉴定机菜单。四个页面共用一个菜单，槽位全部注册，非当前页面的槽位通过 isActive 隐藏。
@@ -52,6 +56,7 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
     public static final int PLAYER_SLOT_START = PLUGIN_SLOT_END;
 
     private final AppraisalMachineBlockEntity machine;
+    private final List<Slot> pluginSlots = new ArrayList<>();
     private final ContainerData data;
     private final StorageHandler storageHandler;
     private final StorageContainer storageContainer;
@@ -113,14 +118,14 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
         for (int i = 0; i < StorageHandler.VISIBLE; i++) {
             int column = i % 9;
             int row = i / 9;
-            addSlot(new StorageSlot(storageContainer, i, 8 + column * 18, 15 + row * 18));
+            addSlot(new StorageSlot(storageContainer, i, 8 + column * 18, 18 + row * 18));
         }
 
         for (int i = 0; i < AppraisalMachineBlockEntity.PLUGIN_COUNT; i++) {
-            int column = i % 3;
-            int row = i / 3;
-            addSlot(new PageSlot(machine.getInventory(), AppraisalMachineBlockEntity.PLUGIN_START + i,
-                    62 + column * 18, 15 + row * 18, PAGE_PLUGIN, false));
+            PageSlot slot = new PageSlot(machine.getInventory(), AppraisalMachineBlockEntity.PLUGIN_START + i,
+                    PluginSlotLayout.slotX(i), PluginSlotLayout.slotY(i), PAGE_PLUGIN, false);
+            addSlot(slot);
+            pluginSlots.add(slot);
         }
 
         for (int row = 0; row < 3; row++) {
@@ -141,6 +146,10 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
 
     public AppraisalMachineBlockEntity getMachine() {
         return machine;
+    }
+
+    public ItemStack getPluginStack(int index) {
+        return pluginSlots.get(index).getItem();
     }
 
     public com.ruivo.appraisal.plugin.PluginStats getPluginStats() {
@@ -247,6 +256,11 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             return false;
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return Integer.MAX_VALUE;
         }
 
         @Override

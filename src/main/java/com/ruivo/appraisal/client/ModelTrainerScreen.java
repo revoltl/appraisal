@@ -22,7 +22,7 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     private static final ResourceLocation TEX_MAIN =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/model_trainer_main.png");
     private static final ResourceLocation TEX_PLUGIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_plugin.png");
+            ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
     private static final ResourceLocation PROGRESS_BACK =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_progress_back.png");
     private static final ResourceLocation PROGRESS_FULL =
@@ -70,7 +70,7 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
         int top = topPos;
 
         if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN) {
-            graphics.blit(TEX_PLUGIN, left, top, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+            graphics.blit(TEX_PLUGIN, left, top, 0, 0, imageWidth, imageHeight, 256, 256);
             drawIconButton(graphics, left + PLUGIN_X, top + PLUGIN_Y, 9, 9,
                     BUTTON_BASE_9, BUTTON_ICON_BACK, mouseX, mouseY);
             renderPluginStats(graphics, left, top);
@@ -189,7 +189,7 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
                 : "gui.appraisal.model_trainer.start");
         graphics.drawString(font, label,
                 left + START_X + START_WIDTH / 2 - font.width(label) / 2,
-                top + START_Y + 5, enabled ? 0x404040 : 0x808080, false);
+                top + START_Y + 5, enabled ? 0x404040 : 0xFFFFFF, false);
         if (inside(mouseX, mouseY, left + START_X, top + START_Y, START_WIDTH, START_HEIGHT)) {
             graphics.fill(left + START_X, top + START_Y,
                     left + START_X + START_WIDTH, top + START_Y + START_HEIGHT, 0x30FFFFFF);
@@ -270,6 +270,9 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
             case SOLAR_GENERATION -> stats.solarGeneration() == 0.0D
                     ? null
                     : String.format(Locale.ROOT, "%+.0f FE/t", stats.solarGeneration());
+            case STACK_SIZE -> stats.stackMultiplier() == 1.0D
+                    ? null
+                    : "×" + (int) Math.round(stats.stackMultiplier());
             case VOID -> stats.voidEnabled()
                     ? Component.translatable("gui.appraisal.plugin.void_on").getString()
                     : null;
@@ -303,6 +306,7 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
             case SOLAR_GENERATION -> stats.solarGeneration() > 0
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
+            case STACK_SIZE -> PluginTooltip.GOOD_COLOR;
             case VOID -> PluginTooltip.GOOD_COLOR;
         };
     }
@@ -410,7 +414,10 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
             }
             if (inside(mouseX, mouseY, left + START_X, top + START_Y,
                     START_WIDTH, START_HEIGHT)) {
-                return List.of(Component.translatable("gui.appraisal.model_trainer.start"));
+                boolean training = menu.getData(ModelTrainerMenu.DATA_TRAINING) != 0;
+                return List.of(Component.translatable(training
+                        ? "gui.appraisal.model_trainer.stop"
+                        : "gui.appraisal.model_trainer.start"));
             }
             if (inside(mouseX, mouseY, left + PLUGIN_X, top + PLUGIN_Y, 9, 9)) {
                 return List.of(Component.translatable("gui.appraisal.plugin"));
@@ -425,6 +432,9 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN) {
+            PluginSlotBadges.render(graphics, font, menu::getPluginStack, leftPos, topPos);
+        }
         renderTooltip(graphics, mouseX, mouseY);
     }
 }

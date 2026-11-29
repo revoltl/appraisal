@@ -43,6 +43,7 @@ public final class ModTabs {
                         output.accept(ModItems.CAPACITOR_PLUGIN.get());
                         output.accept(ModItems.PHOTOVOLTAIC_PLUGIN.get());
                         output.accept(ModItems.EFFICIENCY_PLUGIN.get());
+                        output.accept(ModItems.STACKING_PLUGIN.get());
                         output.accept(ModItems.COOLANT_PLUGIN.get());
                         output.accept(ModItems.VOID_PLUGIN.get());
                         output.accept(ModItems.STATISTICS_PLUGIN.get());

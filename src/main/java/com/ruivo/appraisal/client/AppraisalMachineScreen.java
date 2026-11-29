@@ -52,11 +52,11 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
     private static final ResourceLocation TEX_MAIN =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_main.png");
     private static final ResourceLocation TEX_STORAGE =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_storage.png");
+            ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png");
     private static final ResourceLocation TEX_CONFIG =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_config.png");
     private static final ResourceLocation TEX_PLUGIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_plugin.png");
+            ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
 
     private static final int STORAGE_BUTTON_X = 105;
     private static final int STORAGE_BUTTON_Y = 32;
@@ -85,12 +85,17 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
         int left = leftPos;
         int top = topPos;
 
-        ResourceLocation texture = switch (menu.getPage()) {
+        int page = menu.getPage();
+        ResourceLocation texture = switch (page) {
             case AppraisalMachineMenu.PAGE_STORAGE -> TEX_STORAGE;
             case AppraisalMachineMenu.PAGE_PLUGIN -> TEX_PLUGIN;
             default -> TEX_MAIN;
         };
-        graphics.blit(texture, left, top, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+        if (page == AppraisalMachineMenu.PAGE_STORAGE || page == AppraisalMachineMenu.PAGE_PLUGIN) {
+            graphics.blit(texture, left, top, 0, 0, imageWidth, imageHeight, 256, 256);
+        } else {
+            graphics.blit(texture, left, top, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
+        }
 
         switch (menu.getPage()) {
             case AppraisalMachineMenu.PAGE_MAIN -> {
@@ -243,6 +248,9 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
             case SOLAR_GENERATION -> stats.solarGeneration() == 0.0D
                     ? null
                     : String.format(Locale.ROOT, "%+.0f FE/t", stats.solarGeneration());
+            case STACK_SIZE -> stats.stackMultiplier() == 1.0D
+                    ? null
+                    : "×" + (int) Math.round(stats.stackMultiplier());
             case VOID -> stats.voidEnabled()
                     ? Component.translatable("gui.appraisal.plugin.void_on").getString()
                     : null;
@@ -276,6 +284,7 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
             case SOLAR_GENERATION -> stats.solarGeneration() > 0
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
+            case STACK_SIZE -> PluginTooltip.GOOD_COLOR;
             case VOID -> PluginTooltip.GOOD_COLOR;
         };
     }
@@ -413,6 +422,9 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (menu.getPage() == AppraisalMachineMenu.PAGE_PLUGIN) {
+            PluginSlotBadges.render(graphics, font, menu::getPluginStack, leftPos, topPos);
+        }
         renderTooltip(graphics, mouseX, mouseY);
     }
 }

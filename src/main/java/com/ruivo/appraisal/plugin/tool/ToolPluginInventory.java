@@ -32,7 +32,7 @@ public final class ToolPluginInventory extends ItemStackHandler {
 
     @Override
     public int getSlotLimit(int slot) {
-        return 1;
+        return 64;
     }
 
     @Override
@@ -47,10 +47,10 @@ public final class ToolPluginInventory extends ItemStackHandler {
         int count = 0;
         for (int index = 0; index < SLOTS; index++) {
             if (getStackInSlot(index).getItem() == plugin) {
-                count++;
+                count += getStackInSlot(index).getCount();
             }
         }
-        return count + 1 <= limit;
+        return count + stack.getCount() <= limit;
     }
 
     @Override

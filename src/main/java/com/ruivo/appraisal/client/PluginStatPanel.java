@@ -93,6 +93,9 @@ public final class PluginStatPanel {
             case SOLAR_GENERATION -> stats.solarGeneration() == 0.0D
                     ? null
                     : String.format(Locale.ROOT, "%+.0f FE/t", stats.solarGeneration());
+            case STACK_SIZE -> stats.stackMultiplier() == 1.0D
+                    ? null
+                    : "×" + (int) Math.round(stats.stackMultiplier());
             case VOID -> stats.voidEnabled()
                     ? Component.translatable("gui.appraisal.plugin.void_on").getString()
                     : null;
@@ -126,6 +129,7 @@ public final class PluginStatPanel {
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
             case SOLAR_GENERATION -> stats.solarGeneration() > 0
                     ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
+            case STACK_SIZE -> PluginTooltip.GOOD_COLOR;
             case VOID -> PluginTooltip.GOOD_COLOR;
         };
     }

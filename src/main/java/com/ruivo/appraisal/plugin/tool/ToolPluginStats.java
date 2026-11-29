@@ -33,8 +33,10 @@ public record ToolPluginStats(PluginStats general, Map<Item, Double> bonusChance
         List<ItemStack> plugins = tool.getOrDefault(ModDataComponents.TOOL_PLUGINS.get(), List.of());
         List<PluginSpec> specs = new ArrayList<>(plugins.size());
         for (ItemStack pluginStack : plugins) {
-            if (pluginStack.getItem() instanceof PluginItem plugin) {
-                specs.add(plugin.spec());
+            if (pluginStack.getItem() instanceof PluginItem plugin && !plugin.spec().isEmpty()) {
+                for (int count = 0; count < pluginStack.getCount(); count++) {
+                    specs.add(plugin.spec());
+                }
             }
         }
         return PluginStats.combine(specs);
