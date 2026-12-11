@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.ruivo'
-version = "0.1.4"
+version = "0.1.5"
 
 base {
     archivesName = 'appraisal-1.21.1'

@@ -24,7 +24,7 @@ public final class PluginBadgeRenderer {
         String text = limit == Integer.MAX_VALUE ? "∞" : Integer.toString(limit);
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, Z_OFFSET);
-        int x = slotX + 16 - font.width(text);
+        int x = slotX + 17 - font.width(text);
         graphics.drawString(font, text, x, slotY, COLOR, true);
         graphics.pose().popPose();
     }

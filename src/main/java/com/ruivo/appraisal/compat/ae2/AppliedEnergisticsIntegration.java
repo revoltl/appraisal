@@ -16,10 +16,10 @@ public final class AppliedEnergisticsIntegration extends OreIntegration {
     public AppliedEnergisticsIntegration() {
         super("ae2", OutputKind.ITEM, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("ae2:certus_quartz_crystal", 6.0D, 1)
+                        new OreEntry("ae2:certus_quartz_crystal", 8D, 1)
                 ),
                 Blocks.DEEPSLATE, List.of(
-                        new OreEntry("ae2:certus_quartz_crystal", 12.0D, 1)
+                        new OreEntry("ae2:certus_quartz_crystal", 15D, 1)
                 )
         ));
     }

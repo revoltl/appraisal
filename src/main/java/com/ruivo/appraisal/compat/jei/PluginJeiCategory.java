@@ -23,14 +23,20 @@ import net.minecraft.world.item.ItemStack;
 public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe> {
 
     public static final RecipeType<PluginJeiRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "plugin"), PluginJeiRecipe.class);
+            ResourceLocation.fromNamespaceAndPath("appraisal", "02_plugin"), PluginJeiRecipe.class);
 
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 44;
+    private static final int WIDTH = 180;
+    private static final int HEIGHT = 84;
     private static final int SLOT = 18;
     private static final int COLUMNS = 9;
-    private static final int START_X = 8;
+    private static final int START_X = 9;
     private static final int START_Y = 8;
+    private static final int MACHINE_SLOT_X = (WIDTH - 18) / 2;
+    private static final int MACHINE_SLOT_Y = 4;
+    private static final int MACHINE_TEXT_X = 9;
+    private static final int MACHINE_TEXT_Y = 28;
+    private static final int MACHINE_LINE = 11;
+    private static final int MACHINE_COLUMN_WIDTH = 54;
 
     private final IDrawable background;
     private final IDrawable icon;
@@ -64,15 +70,37 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
     public void draw(PluginJeiRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
+        if (recipe.machinePage()) {
+            JeiSlotBackground.draw(graphics, MACHINE_SLOT_X, MACHINE_SLOT_Y);
+            int[] rows = new int[3];
+            for (int index = 0; index < recipe.stats().size(); index++) {
+                Component line = recipe.stats().get(index);
+                if (line.getString().isEmpty()) {
+                    continue;
+                }
+                int column = index / 5;
+                int row = rows[column]++;
+                graphics.drawString(font, line,
+                        MACHINE_TEXT_X + column * MACHINE_COLUMN_WIDTH,
+                        MACHINE_TEXT_Y + row * MACHINE_LINE, 0x404040, false);
+            }
+            return;
+        }
         for (int index = 0; index < recipe.plugins().size(); index++) {
             int x = START_X + (index % COLUMNS) * SLOT;
             int y = START_Y + (index / COLUMNS) * SLOT;
+            JeiSlotBackground.draw(graphics, x, y);
             PluginBadgeRenderer.render(graphics, font, recipe.plugins().get(index), x, y);
         }
     }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, PluginJeiRecipe recipe, IFocusGroup focuses) {
+        if (recipe.machinePage()) {
+            builder.addInputSlot(MACHINE_SLOT_X, MACHINE_SLOT_Y)
+                    .addItemStack(recipe.machine());
+            return;
+        }
         for (int index = 0; index < recipe.plugins().size(); index++) {
             int x = START_X + (index % COLUMNS) * SLOT;
             int y = START_Y + (index / COLUMNS) * SLOT;

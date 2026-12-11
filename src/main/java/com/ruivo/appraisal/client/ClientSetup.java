@@ -33,6 +33,8 @@ public final class ClientSetup {
                 NeutronGuideTowerRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DECAY_GENERATOR.get(),
                 DecayGeneratorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.LAVA_GENERATOR.get(),
+                LavaGeneratorRenderer::new);
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {

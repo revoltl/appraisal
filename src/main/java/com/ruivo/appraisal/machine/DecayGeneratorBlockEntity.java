@@ -2,20 +2,18 @@ package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.AppraisalConfig;
 
-import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginItem;
-import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.recipe.DecayGenerationRecipe;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModRecipes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -25,13 +23,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 衰变发电机。中心槽放衰变输入物，四个角放插件。
@@ -41,39 +36,26 @@ import java.util.List;
  */
 public class DecayGeneratorBlockEntity extends BlockEntity {
 
-    public static final int SLOT_CENTER = 0;
-    public static final int PLUGIN_START = 1;
-    public static final int PLUGIN_COUNT = 4;
-    public static final int SLOT_COUNT = PLUGIN_START + PLUGIN_COUNT;
+    public static final int SLOT_CENTER = GeneratorPluginInventory.SLOT_CENTER;
+    public static final int PLUGIN_START = GeneratorPluginInventory.PLUGIN_START;
+    public static final int PLUGIN_COUNT = GeneratorPluginInventory.PLUGIN_COUNT;
+    public static final int SLOT_COUNT = GeneratorPluginInventory.SLOT_COUNT;
 
     public static final int BASE_CAPACITY = 100_000;
     public static final int BASE_TRANSFER = 400;
     public static final int BASE_GENERATION = 200;
 
-    private PluginStats cachedStats;
+    private DecayGenerationRecipe cachedRecipe;
+    private Item cachedItem;
+    private boolean recipeDirty = true;
+    private int recipeEpoch = -1;
 
-    private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
-        @Override
-        public int getSlotLimit(int slot) {
-            return 1;
-        }
+    private final GeneratorPluginInventory inventory =
+            new GeneratorPluginInventory(() -> 1, this::onInventoryChanged);
 
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-            if (slot >= PLUGIN_START) {
-                ItemStack stack = inventory.getStackInSlot(slot);
-                if (stack.isEmpty() || stack.getItem() instanceof PluginItem) {
-                    cachedStats = null;
-                }
-            }
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
-            }
-        }
-    };
-
-    private final GeneratorEnergy energy = new GeneratorEnergy();
+    private final GeneratorEnergy energy = new GeneratorEnergy(
+            AppraisalConfig.DECAY_GENERATOR_CAPACITY.get(),
+            AppraisalConfig.DECAY_GENERATOR_TRANSFER.get());
     private final IItemHandler automation = new IItemHandler() {
         @Override
         public int getSlots() {
@@ -125,11 +107,18 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         super(ModBlockEntities.DECAY_GENERATOR.get(), pos, state);
     }
 
+    private void onInventoryChanged(int slot) {
+        if (slot == SLOT_CENTER) {
+            recipeDirty = true;
+        }
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
     public void tick(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide) {
-            return;
-        }
-        if (level.hasNeighborSignal(pos)) {
             return;
         }
 
@@ -143,8 +132,20 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
                 AppraisalConfig.DECAY_GENERATOR_TRANSFER.get() * stats.transferMultiplier());
         energy.setTransfer(transfer);
 
+        if (GeneratorOutput.isPowered(level, pos)) {
+            GeneratorOutput.chargeTools(inventory, PLUGIN_START, SLOT_COUNT, energy, transfer);
+            GeneratorOutput.pushEnergy(level, pos, energy, transfer);
+            return;
+        }
+
         int solar = SolarGeneration.fePerTick(stats, level, pos);
         energy.addEnergy(solar);
+
+        if (GeneratorOutput.isFull(energy)) {
+            GeneratorOutput.chargeTools(inventory, PLUGIN_START, SLOT_COUNT, energy, transfer);
+            GeneratorOutput.pushEnergy(level, pos, energy, transfer);
+            return;
+        }
 
         DecayGenerationRecipe recipe = findRecipe();
         if (recipe != null) {
@@ -163,58 +164,8 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
             setChanged();
         }
 
-        chargeTools(transfer);
-        pushEnergy(level, pos, transfer);
-    }
-
-    private void chargeTools(int budget) {
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-            if (budget <= 0 || energy.getEnergyStored() <= 0) {
-                return;
-            }
-            ItemStack stack = inventory.getStackInSlot(index);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            IEnergyStorage tool = stack.getCapability(Capabilities.EnergyStorage.ITEM);
-            if (tool == null || !tool.canReceive()) {
-                continue;
-            }
-            int available = Math.min(budget, energy.getEnergyStored());
-            int accepted = tool.receiveEnergy(available, true);
-            if (accepted <= 0) {
-                continue;
-            }
-            int extracted = energy.extractEnergy(accepted, false);
-            if (extracted > 0) {
-                tool.receiveEnergy(extracted, false);
-                inventory.setStackInSlot(index, stack);
-                budget -= extracted;
-            }
-        }
-    }
-
-    private void pushEnergy(Level level, BlockPos pos, int budget) {
-        for (Direction direction : Direction.values()) {
-            if (budget <= 0 || energy.getEnergyStored() <= 0) {
-                return;
-            }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK,
-                    pos.relative(direction), direction.getOpposite());
-            if (target == null || !target.canReceive()) {
-                continue;
-            }
-            int available = Math.min(budget, energy.getEnergyStored());
-            int accepted = target.receiveEnergy(available, true);
-            if (accepted <= 0) {
-                continue;
-            }
-            int extracted = energy.extractEnergy(accepted, false);
-            if (extracted > 0) {
-                target.receiveEnergy(extracted, false);
-                budget -= extracted;
-            }
-        }
+        GeneratorOutput.chargeTools(inventory, PLUGIN_START, SLOT_COUNT, energy, transfer);
+        GeneratorOutput.pushEnergy(level, pos, energy, transfer);
     }
 
     public DecayGenerationRecipe findRecipe() {
@@ -222,10 +173,17 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         if (stack.isEmpty() || level == null) {
             return null;
         }
-        return level.getRecipeManager()
-                .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SingleRecipeInput(stack), level)
-                .map(RecipeHolder::value)
-                .orElse(null);
+        Item item = stack.getItem();
+        if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedItem != item) {
+            cachedRecipe = level.getRecipeManager()
+                    .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SingleRecipeInput(stack), level)
+                    .map(RecipeHolder::value)
+                    .orElse(null);
+            cachedItem = item;
+            recipeDirty = false;
+            recipeEpoch = RecipeEpoch.current();
+        }
+        return cachedRecipe;
     }
 
     public boolean isDecayInput(ItemStack stack) {
@@ -251,28 +209,18 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     }
 
     public PluginStats pluginStats() {
-        if (cachedStats == null) {
-            List<ItemStack> stacks = new ArrayList<>(PLUGIN_COUNT);
-            for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-                stacks.add(inventory.getStackInSlot(index));
-            }
-            cachedStats = PluginAggregator.aggregate(stacks);
-        }
-        return cachedStats;
+        return inventory.pluginStats();
     }
 
     public int countPlugin(PluginItem plugin) {
-        int count = 0;
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-            ItemStack stack = inventory.getStackInSlot(index);
-            if (stack.getItem() == plugin) {
-                count += stack.getCount();
-            }
-        }
-        return count;
+        return inventory.countPlugin(plugin);
     }
 
     public ItemStackHandler getInventory() {
+        return inventory;
+    }
+
+    public GeneratorPluginInventory pluginInventory() {
         return inventory;
     }
 
@@ -303,7 +251,9 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        cachedStats = null;
+        inventory.invalidateStats();
+        recipeDirty = true;
+        recipeEpoch = -1;
         PluginStats stats = pluginStats();
         energy.setCapacity((int) Math.round(
                 AppraisalConfig.DECAY_GENERATOR_CAPACITY.get() * stats.capacityMultiplier()));
@@ -323,40 +273,4 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         return saveWithoutMetadata(registries);
     }
 
-    private final class GeneratorEnergy extends EnergyStorage {
-
-        GeneratorEnergy() {
-            super(AppraisalConfig.DECAY_GENERATOR_CAPACITY.get(), 0,
-                    AppraisalConfig.DECAY_GENERATOR_TRANSFER.get(), 0);
-        }
-
-        @Override
-        public int receiveEnergy(int maxReceive, boolean simulate) {
-            return 0;
-        }
-
-        @Override
-        public boolean canReceive() {
-            return false;
-        }
-
-        void addEnergy(int amount) {
-            energy = Math.min(capacity, energy + amount);
-        }
-
-        void setEnergy(int value) {
-            energy = Math.max(0, Math.min(capacity, value));
-        }
-
-        void setCapacity(int value) {
-            capacity = Math.max(1, value);
-            if (energy > capacity) {
-                energy = capacity;
-            }
-        }
-
-        void setTransfer(int value) {
-            maxExtract = Math.max(1, value);
-        }
-    }
 }

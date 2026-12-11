@@ -40,7 +40,15 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
     public static final int DATA_PAGE = 8;
     public static final int DATA_STORAGE_PAGE = 9;
     public static final int DATA_REQUIRED_LEVEL = 10;
-    public static final int DATA_COUNT = 11;
+    public static final int DATA_ENERGY_EXPECTED = 11;
+    public static final int DATA_ENERGY_CURRENT = 12;
+    public static final int DATA_COOLANT_EXPECTED = 13;
+    public static final int DATA_COOLANT_CURRENT = 14;
+    public static final int DATA_COOLANT_INTERVAL = 15;
+    public static final int DATA_EXPECTED_DURATION = 16;
+    public static final int DATA_COOLANT_EFFICIENCY = 17;
+    public static final int DATA_COOLANT_FLUID_ID = 18;
+    public static final int DATA_COUNT = 19;
 
     public static final int BUTTON_STORAGE_BASE = 100;
     public static final int BUTTON_PAGE_PREV = 200;
@@ -91,6 +99,15 @@ public class AppraisalMachineMenu extends AbstractContainerMenu {
                     case DATA_PAGE -> page;
                     case DATA_STORAGE_PAGE -> storagePage;
                     case DATA_REQUIRED_LEVEL -> machine.getRequiredLevel();
+                    case DATA_ENERGY_EXPECTED -> machine.getExpectedEnergyPerTick();
+                    case DATA_ENERGY_CURRENT -> machine.getCurrentEnergyPerTick();
+                    case DATA_COOLANT_EXPECTED -> machine.getExpectedCoolantPerInterval();
+                    case DATA_COOLANT_CURRENT -> machine.getCurrentCoolantPerInterval();
+                    case DATA_COOLANT_INTERVAL -> machine.coolantInterval();
+                    case DATA_EXPECTED_DURATION -> machine.getExpectedDuration();
+                    case DATA_COOLANT_EFFICIENCY -> (int) Math.round(machine.getCoolantEfficiency() * 10000.0D);
+                    case DATA_COOLANT_FLUID_ID -> net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(
+                            machine.getCoolantFluid().getFluid());
                     default -> 0;
                 };
                 return cached[index];

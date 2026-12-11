@@ -374,19 +374,32 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY),
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY_MAX)),
                         Component.translatable("gui.appraisal.energy.transfer",
-                                menu.getMachine().getEnergyTransfer()));
+                                menu.getMachine().getEnergyTransfer()),
+                        Component.translatable("gui.appraisal.energy.expected",
+                                menu.getData(ModelTrainerMenu.DATA_ENERGY_EXPECTED)),
+                        Component.translatable("gui.appraisal.energy.current",
+                                menu.getData(ModelTrainerMenu.DATA_ENERGY_CURRENT)));
             }
             if (inside(mouseX, mouseY, left + COOLANT_X, top + BAR_Y, BAR_WIDTH, BAR_HEIGHT)) {
-                return List.of(Component.translatable("gui.appraisal.coolant",
+                return CoolantTooltip.lines(
                         menu.getData(ModelTrainerMenu.DATA_COOLANT),
-                        menu.getData(ModelTrainerMenu.DATA_COOLANT_MAX)));
+                        menu.getData(ModelTrainerMenu.DATA_COOLANT_MAX),
+                        CoolantTooltip.fluidFromId(menu.getData(ModelTrainerMenu.DATA_COOLANT_FLUID_ID)),
+                        menu.getData(ModelTrainerMenu.DATA_COOLANT_EFFICIENCY),
+                        menu.getData(ModelTrainerMenu.DATA_COOLANT_EXPECTED),
+                        menu.getData(ModelTrainerMenu.DATA_COOLANT_CURRENT),
+                        menu.getData(ModelTrainerMenu.DATA_COOLANT_INTERVAL));
             }
             if (inside(mouseX, mouseY, left + PROGRESS_X, top + PROGRESS_Y,
                     PROGRESS_WIDTH, PROGRESS_HEIGHT)) {
                 int progress = menu.getData(ModelTrainerMenu.DATA_PROGRESS);
                 int total = Math.max(1, menu.getData(ModelTrainerMenu.DATA_PROGRESS_TOTAL));
-                return List.of(Component.translatable("gui.appraisal.progress",
-                        (progress * 100 / total) + "%"));
+                return List.of(
+                        Component.translatable("gui.appraisal.progress",
+                                (progress * 100 / total) + "%"),
+                        Component.translatable("gui.appraisal.progress.expected_time",
+                                menu.getData(ModelTrainerMenu.DATA_EXPECTED_DURATION)),
+                        Component.translatable("gui.appraisal.progress.current_time", progress));
             }
             if (menu.getMachine().getInventory()
                     .getStackInSlot(ModelTrainerBlockEntity.SLOT_BLOCK_CARD).isEmpty()

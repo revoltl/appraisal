@@ -15,7 +15,7 @@ public final class ActuallyAdditionsIntegration extends OreIntegration {
     public ActuallyAdditionsIntegration() {
         super("actuallyadditions", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("actuallyadditions:black_quartz_ore", 8.0D, 0)
+                        new OreEntry("actuallyadditions:black_quartz_ore", 10D, 0)
                 )
         ));
     }

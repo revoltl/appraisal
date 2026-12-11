@@ -3,6 +3,7 @@ package com.ruivo.appraisal.registry;
 import com.ruivo.appraisal.AppraisalMod;
 import com.ruivo.appraisal.machine.AppraisalMachineBlock;
 import com.ruivo.appraisal.machine.DecayGeneratorBlock;
+import com.ruivo.appraisal.machine.LavaGeneratorBlock;
 import com.ruivo.appraisal.machine.ModelTrainerBlock;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -50,6 +51,16 @@ public final class ModBlocks {
                     .strength(3.5F)
                     .noOcclusion()
                     .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)));
+
+    public static final DeferredBlock<LavaGeneratorBlock> LAVA_GENERATOR = BLOCKS.register(
+            "lava_generator",
+            () -> new LavaGeneratorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.5F)
+                    .noOcclusion()
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> state.getValue(LavaGeneratorBlock.LIT) ? 13 : 0)
                     .sound(SoundType.METAL)));
 
     private ModBlocks() {

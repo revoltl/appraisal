@@ -19,9 +19,12 @@ import com.ruivo.appraisal.compat.powah.PowahIntegration;
 import com.ruivo.appraisal.compat.rftools.RFToolsIntegration;
 import com.ruivo.appraisal.item.ScannerEnergyStorage;
 import com.ruivo.appraisal.machine.AppraisalMachineBlockEntity;
+import com.ruivo.appraisal.machine.CoolantSystem;
 import com.ruivo.appraisal.machine.DecayGeneratorBlockEntity;
+import com.ruivo.appraisal.machine.LavaGeneratorBlockEntity;
 import com.ruivo.appraisal.machine.ModelTrainerBlockEntity;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlockEntity;
+import com.ruivo.appraisal.machine.RecipeEpoch;
 import com.ruivo.appraisal.plugin.PluginTooltipHandler;
 import com.ruivo.appraisal.registry.ModAttachments;
 import com.ruivo.appraisal.registry.ModBlockEntities;
@@ -45,6 +48,10 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
 import org.slf4j.Logger;
 
 @Mod(AppraisalMod.MOD_ID)
@@ -58,6 +65,7 @@ public final class AppraisalMod {
         modBus.addListener(NeutronGuideTowerBlockEntity::registerCapabilities);
         modBus.addListener(DecayGeneratorBlockEntity::registerCapabilities);
         modBus.addListener(ModelTrainerBlockEntity::registerCapabilities);
+        modBus.addListener(LavaGeneratorBlockEntity::registerCapabilities);
         com.ruivo.appraisal.network.ModNetwork.register(modBus);
         ModDataComponents.register(modBus);
         ModBlocks.register(modBus);
@@ -77,6 +85,7 @@ public final class AppraisalMod {
         NeoForge.EVENT_BUS.addListener(AppraisalCommands::register);
         NeoForge.EVENT_BUS.addListener(MendeleevBrewing::register);
         NeoForge.EVENT_BUS.addListener(PluginTooltipHandler::onTooltip);
+        NeoForge.EVENT_BUS.addListener(AppraisalMod::onAddReloadListener);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init(modBus);
@@ -121,5 +130,20 @@ public final class AppraisalMod {
         FTBUltimineCompat.init();
 
         container.registerConfig(ModConfig.Type.COMMON, AppraisalConfig.SPEC, "appraisal-common.toml");
+    }
+
+    private static void onAddReloadListener(AddReloadListenerEvent event) {
+        event.addListener(new SimplePreparableReloadListener<Void>() {
+            @Override
+            protected Void prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
+                return null;
+            }
+
+            @Override
+            protected void apply(Void value, ResourceManager resourceManager, ProfilerFiller profiler) {
+                CoolantSystem.invalidate();
+                RecipeEpoch.invalidate();
+            }
+        });
     }
 }

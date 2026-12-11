@@ -3,6 +3,8 @@ package com.ruivo.appraisal.registry;
 import com.ruivo.appraisal.AppraisalMod;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.recipe.AppraisalRecipeSerializer;
+import com.ruivo.appraisal.recipe.CoolantRecipe;
+import com.ruivo.appraisal.recipe.CoolantRecipeSerializer;
 import com.ruivo.appraisal.recipe.DecayGenerationRecipe;
 import com.ruivo.appraisal.recipe.DecayGenerationRecipeSerializer;
 import com.ruivo.appraisal.recipe.NeutronGuideRecipe;
@@ -42,6 +44,13 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, DecayGenerationRecipeSerializer> DECAY_GENERATION_SERIALIZER =
             SERIALIZERS.register("decay_generation", DecayGenerationRecipeSerializer::new);
+
+    public static final DeferredHolder<RecipeType<?>, RecipeType<CoolantRecipe>> COOLANT_TYPE =
+            TYPES.register("coolant", () -> RecipeType.simple(
+                    ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "coolant")));
+
+    public static final DeferredHolder<RecipeSerializer<?>, CoolantRecipeSerializer> COOLANT_SERIALIZER =
+            SERIALIZERS.register("coolant", CoolantRecipeSerializer::new);
 
     private ModRecipes() {
     }

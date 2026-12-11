@@ -15,13 +15,13 @@ public final class RFToolsIntegration extends OreIntegration {
     public RFToolsIntegration() {
         super("rftoolsbase", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("rftoolsbase:dimensionalshard_overworld", 5.0D, 1)
+                        new OreEntry("rftoolsbase:dimensionalshard_overworld", 6D, 1)
                 ),
                 Blocks.NETHERRACK, List.of(
-                        new OreEntry("rftoolsbase:dimensionalshard_nether", 5.0D, 1)
+                        new OreEntry("rftoolsbase:dimensionalshard_nether", 6D, 1)
                 ),
                 Blocks.END_STONE, List.of(
-                        new OreEntry("rftoolsbase:dimensionalshard_end", 5.0D, 1)
+                        new OreEntry("rftoolsbase:dimensionalshard_end", 6D, 1)
                 )
         ));
     }

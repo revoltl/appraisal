@@ -63,7 +63,8 @@ public class ModelTrainerBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return MachineShapes.MODEL_TRAINER;
+        return state.getValue(FACING).getAxis() == Direction.Axis.X
+                ? MachineShapes.MODEL_TRAINER_EW : MachineShapes.MODEL_TRAINER_NS;
     }
 
     @Nullable

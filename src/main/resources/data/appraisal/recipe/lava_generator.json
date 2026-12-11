@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "APA",
+    "CRC"
+  ],
+  "key": {
+    "A": { "item": "minecraft:bucket" },
+    "B": { "item": "minecraft:cauldron" },
+    "P": { "item": "appraisal:capacitor_plugin" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "R": { "item": "minecraft:redstone_block" }
+  },
+  "result": {
+    "id": "appraisal:lava_generator",
+    "count": 1
+  }
+}

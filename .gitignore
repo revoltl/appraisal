@@ -15,7 +15,6 @@ src/generated/
 src/test/
 libs/*
 !libs/README.md
-examples/kubejs/
 art/
 tools/
 dist/

@@ -39,7 +39,7 @@ public class NeutronGuideTowerRenderer implements BlockEntityRenderer<NeutronGui
             }
             pose.pushPose();
             pose.translate(CORNERS[slot][0],
-                    0.95D + Math.sin(time * 1.4F + slot) * 0.045D,
+                    1.045D + Math.sin(time * 1.4F + slot) * 0.045D,
                     CORNERS[slot][1]);
             pose.mulPose(Axis.YP.rotationDegrees((time * 45.0F + slot * 90.0F) % 360.0F));
             pose.scale(0.35F, 0.35F, 0.35F);

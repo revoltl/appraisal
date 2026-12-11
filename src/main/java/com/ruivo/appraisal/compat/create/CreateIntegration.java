@@ -15,10 +15,10 @@ public final class CreateIntegration extends OreIntegration {
     public CreateIntegration() {
         super("create", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("create:zinc_ore", 8.0D, 1)
+                        new OreEntry("create:zinc_ore", 10D, 1)
                 ),
                 Blocks.DEEPSLATE, List.of(
-                        new OreEntry("create:deepslate_zinc_ore", 8.0D, 1)
+                        new OreEntry("create:deepslate_zinc_ore", 10D, 1)
                 )
         ));
     }

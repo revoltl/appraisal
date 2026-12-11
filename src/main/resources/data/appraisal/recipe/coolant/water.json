@@ -1,0 +1,5 @@
+{
+  "type": "appraisal:coolant",
+  "fluid": "minecraft:water",
+  "efficiency": 1.0
+}

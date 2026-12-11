@@ -42,7 +42,7 @@ import java.util.Locale;
 public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalRecipe> {
 
     public static final RecipeType<AppraisalRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "appraisal"), AppraisalRecipe.class);
+            ResourceLocation.fromNamespaceAndPath("appraisal", "01_appraisal"), AppraisalRecipe.class);
 
     private static final int WIDTH = 176;
     private static final int HEIGHT = 140;
@@ -134,6 +134,13 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
     @Override
     public void draw(AppraisalRecipe recipe, IRecipeSlotsView slotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
+        JeiSlotBackground.draw(graphics, INPUT_X, INPUT_Y);
+        int shown = Math.min(recipe.outputs().size(), CAPACITY);
+        for (int index = 0; index < shown; index++) {
+            int x = OUTPUT_X + (index % COLUMNS) * SLOT;
+            int y = OUTPUT_Y + (index / COLUMNS) * SLOT;
+            JeiSlotBackground.draw(graphics, x, y);
+        }
         // 抬高 z 层级，保证等级框画在物品图标之上，同时不影响槽位的鼠标交互。
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, 300.0F);

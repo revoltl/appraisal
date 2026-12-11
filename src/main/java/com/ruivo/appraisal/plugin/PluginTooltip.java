@@ -40,8 +40,15 @@ public final class PluginTooltip {
             }
             if (stat.format() == PluginStat.Format.BOOLEAN) {
                 if (value > 0.0D) {
-                    good.add(Component.translatable(stat.tooltipKey())
-                            .withStyle(style -> style.withColor(GOOD_COLOR)));
+                    if (stat == PluginStat.VOID) {
+                        good.add(Component.translatable(stat.tooltipKey())
+                                .withStyle(style -> style.withColor(GOOD_COLOR)));
+                        good.add(Component.translatable("tooltip.appraisal.plugin.void.training")
+                                .withStyle(style -> style.withColor(GOOD_COLOR)));
+                    } else {
+                        good.add(Component.translatable(stat.tooltipKey())
+                                .withStyle(style -> style.withColor(GOOD_COLOR)));
+                    }
                 }
                 continue;
             }

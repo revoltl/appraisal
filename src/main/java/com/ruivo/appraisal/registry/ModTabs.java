@@ -34,6 +34,7 @@ public final class ModTabs {
                         output.accept(ModItems.APPRAISAL_MACHINE.get());
                         output.accept(ModItems.NEUTRON_GUIDE_TOWER.get());
                         output.accept(ModItems.DECAY_GENERATOR.get());
+                        output.accept(ModItems.LAVA_GENERATOR.get());
                         output.accept(ModItems.MODEL_TRAINER.get());
                         output.accept(ModItems.BLANK_PLUGIN.get());
                         output.accept(ModItems.LEVEL_PLUGIN.get());

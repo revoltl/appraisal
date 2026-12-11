@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 中子引导塔。四个独立槽位，每个槽位放一个输入物，按配方权重产出一件产物。
@@ -42,6 +44,9 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            cachedInputs[slot] = null;
+            cachedRecipes[slot] = null;
+            cachedEpochs[slot] = -1;
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
@@ -50,6 +55,12 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
 
     private final int[] progress = new int[SLOTS];
     private final int[] total = new int[SLOTS];
+    private final Item[] cachedInputs = new Item[SLOTS];
+    private final RecipeHolder<NeutronGuideRecipe>[] cachedRecipes = new RecipeHolder[SLOTS];
+    private final int[] cachedEpochs = {-1, -1, -1, -1};
+    private Set<Item> cachedProducts = Set.of();
+    private boolean productsDirty = true;
+    private int productsEpoch = -1;
 
     private final IItemHandler automation = new IItemHandler() {
         @Override
@@ -113,8 +124,7 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
                 progress[slot] = 0;
                 continue;
             }
-            Optional<RecipeHolder<NeutronGuideRecipe>> found = level.getRecipeManager()
-                    .getRecipeFor(ModRecipes.NEUTRON_GUIDE_TYPE.get(), new SingleRecipeInput(stack), level);
+            Optional<RecipeHolder<NeutronGuideRecipe>> found = Optional.ofNullable(recipeFor(slot, stack));
             if (found.isEmpty()) {
                 progress[slot] = 0;
                 continue;
@@ -144,15 +154,32 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         if (level == null) {
             return false;
         }
-        for (RecipeHolder<NeutronGuideRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(ModRecipes.NEUTRON_GUIDE_TYPE.get())) {
-            for (WeightedResult result : holder.value().results()) {
-                if (stack.is(result.item())) {
-                    return true;
+        if (productsDirty || productsEpoch != RecipeEpoch.current()) {
+            Set<Item> products = new java.util.HashSet<>();
+            for (RecipeHolder<NeutronGuideRecipe> holder : level.getRecipeManager()
+                    .getAllRecipesFor(ModRecipes.NEUTRON_GUIDE_TYPE.get())) {
+                for (WeightedResult result : holder.value().results()) {
+                    products.add(result.item());
                 }
             }
+            cachedProducts = Set.copyOf(products);
+            productsDirty = false;
+            productsEpoch = RecipeEpoch.current();
         }
-        return false;
+        return cachedProducts.contains(stack.getItem());
+    }
+
+    private RecipeHolder<NeutronGuideRecipe> recipeFor(int slot, ItemStack stack) {
+        Item item = stack.getItem();
+        if (cachedEpochs[slot] != RecipeEpoch.current() || cachedInputs[slot] != item) {
+            cachedRecipes[slot] = level.getRecipeManager()
+                    .getRecipeFor(ModRecipes.NEUTRON_GUIDE_TYPE.get(),
+                            new SingleRecipeInput(stack), level)
+                    .orElse(null);
+            cachedInputs[slot] = item;
+            cachedEpochs[slot] = RecipeEpoch.current();
+        }
+        return cachedRecipes[slot];
     }
 
     public ItemStackHandler getInventory() {
@@ -189,7 +216,12 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         for (int index = 0; index < SLOTS; index++) {
             progress[index] = index < savedProgress.length ? savedProgress[index] : 0;
             total[index] = index < savedTotal.length ? savedTotal[index] : 0;
+            cachedInputs[index] = null;
+            cachedRecipes[index] = null;
+            cachedEpochs[index] = -1;
         }
+        productsDirty = true;
+        productsEpoch = -1;
     }
 
     @Override

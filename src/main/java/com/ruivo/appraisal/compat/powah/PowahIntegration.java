@@ -15,14 +15,14 @@ public final class PowahIntegration extends OreIntegration {
     public PowahIntegration() {
         super("powah", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("powah:uraninite_ore", 8.0D, 1),
-                        new OreEntry("powah:uraninite_ore_poor", 6.0D, 1),
-                        new OreEntry("powah:uraninite_ore_dense", 4.0D, 1)
+                        new OreEntry("powah:uraninite_ore", 10D, 1),
+                        new OreEntry("powah:uraninite_ore_poor", 8D, 1),
+                        new OreEntry("powah:uraninite_ore_dense", 5D, 1)
                 ),
                 Blocks.DEEPSLATE, List.of(
-                        new OreEntry("powah:deepslate_uraninite_ore", 8.0D, 1),
-                        new OreEntry("powah:deepslate_uraninite_ore_poor", 6.0D, 1),
-                        new OreEntry("powah:deepslate_uraninite_ore_dense", 4.0D, 1)
+                        new OreEntry("powah:deepslate_uraninite_ore", 10D, 1),
+                        new OreEntry("powah:deepslate_uraninite_ore_poor", 8D, 1),
+                        new OreEntry("powah:deepslate_uraninite_ore_dense", 5D, 1)
                 )
         ));
     }

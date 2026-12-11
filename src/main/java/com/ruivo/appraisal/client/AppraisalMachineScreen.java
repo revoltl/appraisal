@@ -384,19 +384,32 @@ public class AppraisalMachineScreen extends AbstractContainerScreen<AppraisalMac
                                 menu.getData(AppraisalMachineMenu.DATA_ENERGY),
                                 menu.getData(AppraisalMachineMenu.DATA_ENERGY_MAX)),
                         Component.translatable("gui.appraisal.energy.transfer",
-                                menu.getMachine().getEnergyTransfer()));
+                                menu.getMachine().getEnergyTransfer()),
+                        Component.translatable("gui.appraisal.energy.expected",
+                                menu.getData(AppraisalMachineMenu.DATA_ENERGY_EXPECTED)),
+                        Component.translatable("gui.appraisal.energy.current",
+                                menu.getData(AppraisalMachineMenu.DATA_ENERGY_CURRENT)));
             }
             if (inside(mouseX, mouseY, left + 20, top + 13, 11, 58)) {
-                return List.of(Component.translatable("gui.appraisal.coolant",
+                return CoolantTooltip.lines(
                         menu.getData(AppraisalMachineMenu.DATA_COOLANT),
-                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_MAX)));
+                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_MAX),
+                        CoolantTooltip.fluidFromId(menu.getData(AppraisalMachineMenu.DATA_COOLANT_FLUID_ID)),
+                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_EFFICIENCY),
+                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_EXPECTED),
+                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_CURRENT),
+                        menu.getData(AppraisalMachineMenu.DATA_COOLANT_INTERVAL));
             }
             if (inside(mouseX, mouseY, left + ARROW_X, top + ARROW_Y,
                     ARROW_WIDTH, ARROW_HEIGHT)) {
                 int progress = menu.getData(AppraisalMachineMenu.DATA_PROGRESS);
                 int total = Math.max(1, menu.getData(AppraisalMachineMenu.DATA_PROGRESS_TOTAL));
-                return List.of(Component.translatable("gui.appraisal.progress",
-                        (progress * 100 / total) + "%"));
+                return List.of(
+                        Component.translatable("gui.appraisal.progress",
+                                (progress * 100 / total) + "%"),
+                        Component.translatable("gui.appraisal.progress.expected_time",
+                                menu.getData(AppraisalMachineMenu.DATA_EXPECTED_DURATION)),
+                        Component.translatable("gui.appraisal.progress.current_time", progress));
             }
             if (inside(mouseX, mouseY, left + 105, top + 32, 18, 18)) {
                 return List.of(Component.translatable("gui.appraisal.storage"));

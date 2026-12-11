@@ -21,6 +21,7 @@ public class NeutronGuideTowerItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
+        MachineTooltip.appendStatus(stack, tooltip);
         tooltip.add(Component.translatable("tooltip.appraisal.neutron_guide_tower.usage")
                 .withStyle(ChatFormatting.GRAY));
     }

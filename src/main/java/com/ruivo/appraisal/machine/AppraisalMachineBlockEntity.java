@@ -61,6 +61,19 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     public static final int COOLANT_CAPACITY = 8_000;
 
     private PluginStats cachedStats;
+    private int expectedEnergyPerTick;
+    private int currentEnergyPerTick;
+    private int expectedCoolantPerInterval;
+    private int currentCoolantPerInterval;
+    private int expectedDuration;
+    private boolean expectedDirty = true;
+    private CoolantSystem.Info coolantInfo = CoolantSystem.INVALID;
+    private boolean coolantInfoDirty = true;
+    private int coolantInfoGeneration = -1;
+    private AppraisalRecipe cachedRecipe;
+    private BlockState cachedInputState;
+    private boolean recipeDirty = true;
+    private int recipeEpoch = -1;
 
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -68,6 +81,12 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             setChanged();
             if (slot >= PLUGIN_START) {
                 cachedStats = null;
+            }
+            if (slot == INPUT_SLOT || slot >= PLUGIN_START) {
+                expectedDirty = true;
+            }
+            if (slot == INPUT_SLOT) {
+                recipeDirty = true;
             }
         }
     };
@@ -138,6 +157,7 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         @Override
         protected void onContentsChanged() {
             setChanged();
+            coolantInfoDirty = true;
         }
     };
 
@@ -161,11 +181,18 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         if (level.isClientSide) {
             return;
         }
+        resetConsumption();
         if (level.hasNeighborSignal(pos)) {
             return;
         }
 
         PluginStats stats = pluginStats();
+        if (coolantInfoDirty || coolantInfoGeneration != CoolantSystem.generation()) {
+            coolantInfo = CoolantSystem.resolve(level, coolant.getFluid());
+            coolantInfoDirty = false;
+            coolantInfoGeneration = CoolantSystem.generation();
+        }
+        expectedCoolantPerInterval = expectedCoolantPerInterval(stats);
         int targetCapacity = energyCapacity(stats);
         if (energy.getMaxEnergyStored() != targetCapacity) {
             energy.setCapacity(targetCapacity);
@@ -176,18 +203,21 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         ItemStack input = inventory.getStackInSlot(INPUT_SLOT);
         if (input.isEmpty()) {
             progress = 0;
+            clearExpectedDuration();
             return;
         }
 
         BlockState inputState = stateOf(input);
         if (inputState == null) {
             progress = 0;
+            clearExpectedDuration();
             return;
         }
 
-        AppraisalRecipe recipe = AppraisalEngine.findRecipe(level, inputState);
+        AppraisalRecipe recipe = appraisalRecipe(inputState);
         if (recipe == null) {
             progress = 0;
+            clearExpectedDuration();
             return;
         }
 
@@ -195,6 +225,7 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         requiredLevel = recipe.minLevel();
         if (levelValue < recipe.minLevel()) {
             progress = 0;
+            clearExpectedDuration();
             return;
         }
 
@@ -221,27 +252,36 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             }
         }
 
+        int coolantCost = expectedCoolantPerInterval(stats);
+        int coolantInterval = coolantInterval();
+        boolean coolantTick = progress % coolantInterval == 0;
+        int baseDuration = Math.max(1, recipe.duration());
+        int effectiveDuration = Math.max(1, (int) Math.round(baseDuration / stats.speedMultiplier()));
+        int perTick = expectedEnergyPerTick(recipe, stats, effectiveDuration);
+        if (expectedDirty || expectedDuration <= 0) {
+            expectedDuration = effectiveDuration;
+            expectedDirty = false;
+        }
+        expectedEnergyPerTick = perTick;
+        expectedCoolantPerInterval = coolantCost;
+        if (stats.coolantFraction() > 0.0D && !coolantInfo.valid()) {
+            return;
+        }
         if (!canProduce(recipe, levelValue, stats.voidEnabled(), suppressOthers, whitelist)) {
             return;
         }
-
-        int coolantCost = (int) Math.ceil(coolant.getCapacity() * stats.coolantFraction());
-        boolean coolantTick = progress % 20 == 0;
         if (coolantTick && coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
             return;
         }
-
-        int baseDuration = Math.max(1, recipe.duration());
-        int effectiveDuration = Math.max(1, (int) Math.round(baseDuration / stats.speedMultiplier()));
-        int perTick = (int) Math.ceil((double) recipe.energy() * stats.energyMultiplier() / effectiveDuration);
         if (perTick > 0 && energy.getEnergyStored() < perTick) {
             return;
         }
 
         energy.consume(perTick);
+        currentEnergyPerTick = perTick;
+        currentCoolantPerInterval = coolantCost;
         if (coolantTick && coolantCost > 0) {
-            coolant.drain(coolantCost,
-                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            CoolantSystem.consume(coolant, stats, coolantInfo);
         }
         progressTotal = effectiveDuration;
         progress++;
@@ -277,6 +317,69 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             cachedStats = PluginAggregator.aggregate(stacks);
         }
         return cachedStats;
+    }
+
+    private AppraisalRecipe appraisalRecipe(BlockState inputState) {
+        if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedInputState != inputState) {
+            cachedRecipe = AppraisalEngine.findRecipe(level, inputState);
+            cachedInputState = inputState;
+            recipeDirty = false;
+            recipeEpoch = RecipeEpoch.current();
+        }
+        return cachedRecipe;
+    }
+
+    private void resetConsumption() {
+        expectedEnergyPerTick = 0;
+        currentEnergyPerTick = 0;
+        expectedCoolantPerInterval = 0;
+        currentCoolantPerInterval = 0;
+    }
+
+    private void clearExpectedDuration() {
+        expectedDuration = 0;
+        expectedDirty = false;
+    }
+
+    private int expectedEnergyPerTick(AppraisalRecipe recipe, PluginStats stats, int duration) {
+        return (int) Math.ceil((double) recipe.energy() * stats.energyMultiplier()
+                / Math.max(1, duration));
+    }
+
+    private int expectedCoolantPerInterval(PluginStats stats) {
+        return CoolantSystem.expectedPerInterval(coolant, stats, coolantInfo);
+    }
+
+    public int coolantInterval() {
+        return CoolantSystem.interval();
+    }
+
+    public double getCoolantEfficiency() {
+        return coolantInfo.valid() ? coolantInfo.efficiency() : 0.0D;
+    }
+
+    public net.neoforged.neoforge.fluids.FluidStack getCoolantFluid() {
+        return coolant.getFluid();
+    }
+
+    public int getExpectedEnergyPerTick() {
+        return expectedEnergyPerTick;
+    }
+
+    public int getCurrentEnergyPerTick() {
+        return currentEnergyPerTick;
+    }
+
+    public int getExpectedCoolantPerInterval() {
+        return expectedCoolantPerInterval;
+    }
+
+    public int getCurrentCoolantPerInterval() {
+        return currentCoolantPerInterval;
+    }
+
+    public int getExpectedDuration() {
+        return expectedDuration;
     }
 
     /**
@@ -577,6 +680,11 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             energy.deserializeNBT(registries, tag.get("energy"));
         }
         cachedStats = null;
+        expectedDirty = true;
+        coolantInfoDirty = true;
+        coolantInfoGeneration = -1;
+        recipeDirty = true;
+        recipeEpoch = -1;
         PluginStats stats = pluginStats();
         energy.setCapacity(energyCapacity(stats));
         energy.setTransferLimit((int) Math.round(AppraisalConfig.MACHINE_ENERGY_TRANSFER.get() * stats.transferMultiplier()));

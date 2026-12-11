@@ -21,6 +21,7 @@ public class AppraisalMachineItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
+        MachineTooltip.appendStatus(stack, tooltip);
         tooltip.add(Component.translatable("tooltip.appraisal.appraisal_machine.usage")
                 .withStyle(ChatFormatting.GRAY));
     }

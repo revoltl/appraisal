@@ -82,6 +82,22 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     public static final int STATUS_NO_COOLANT = 10;
 
     private PluginStats cachedStats;
+    private int expectedEnergyPerTick;
+    private int currentEnergyPerTick;
+    private int expectedCoolantPerInterval;
+    private int currentCoolantPerInterval;
+    private int expectedDuration;
+    private boolean previewDirty = true;
+    private int previewEnergyPerTick;
+    private int previewCoolantPerInterval;
+    private int previewDuration;
+    private CoolantSystem.Info coolantInfo = CoolantSystem.INVALID;
+    private boolean coolantInfoDirty = true;
+    private int coolantInfoGeneration = -1;
+    private AppraisalRecipe cachedRecipe;
+    private BlockState cachedTargetState;
+    private boolean recipeDirty = true;
+    private int recipeEpoch = -1;
 
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -95,6 +111,10 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             if (slot >= PLUGIN_START) {
                 cachedStats = null;
             }
+            previewDirty = true;
+            if (slot == SLOT_TARGET) {
+                recipeDirty = true;
+            }
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
@@ -106,6 +126,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         @Override
         protected void onContentsChanged() {
             setChanged();
+            coolantInfoDirty = true;
         }
     };
 
@@ -131,11 +152,18 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         if (level.isClientSide) {
             return;
         }
+        resetConsumption();
         if (level.hasNeighborSignal(pos)) {
             return;
         }
 
         PluginStats stats = pluginStats();
+        if (coolantInfoDirty || coolantInfoGeneration != CoolantSystem.generation()) {
+            coolantInfo = CoolantSystem.resolve(level, coolant.getFluid());
+            coolantInfoDirty = false;
+            coolantInfoGeneration = CoolantSystem.generation();
+        }
+        expectedCoolantPerInterval = coolantCost(stats);
         energy.setCapacity((int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier()));
         energy.setTransferLimit((int) Math.round(
@@ -143,6 +171,12 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         energy.addEnergy(SolarGeneration.fePerTick(stats, level, pos));
 
         if (!training) {
+            if (previewDirty) {
+                updatePreview(stats);
+                previewDirty = false;
+            }
+            expectedEnergyPerTick = previewEnergyPerTick;
+            expectedDuration = previewDuration;
             return;
         }
 
@@ -169,21 +203,28 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
 
         int duration = current.duration();
         int totalCount = Math.max(1, current.totalCount());
-        int perTick = (int) Math.ceil((double) recipe.energy() * totalCount
-                * stats.energyMultiplier() / duration);
+        int perTick = expectedEnergyPerTick(recipe, stats, duration, totalCount);
+        int coolantCost = coolantCost(stats);
+        int coolantInterval = coolantInterval();
+        boolean coolantTick = progress % coolantInterval == 0;
+        expectedDuration = duration;
+        expectedEnergyPerTick = perTick;
+        expectedCoolantPerInterval = coolantCost;
+        if (stats.coolantFraction() > 0.0D && !coolantInfo.valid()) {
+            return;
+        }
         if (perTick > 0 && energy.getEnergyStored() < perTick) {
             return;
         }
-
-        int coolantCost = coolantCost(stats);
-        boolean coolantTick = progress % 20 == 0;
         if (coolantTick && coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
             return;
         }
 
         energy.consume(perTick);
+        currentEnergyPerTick = perTick;
+        currentCoolantPerInterval = coolantCost;
         if (coolantTick && coolantCost > 0) {
-            coolant.drain(coolantCost, IFluidHandler.FluidAction.EXECUTE);
+            CoolantSystem.consume(coolant, stats, coolantInfo);
         }
         progressTotal = duration;
         progress++;
@@ -193,10 +234,73 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     /**
-     * 训练机每秒消耗的冷却液。按容量比例计算，每二十刻结算一次。
+     * 训练机每个冷却间隔消耗的冷却液。按容量比例计算。
      */
     private int coolantCost(PluginStats stats) {
-        return (int) Math.ceil(coolant.getCapacity() * stats.coolantFraction());
+        return CoolantSystem.expectedPerInterval(coolant, stats, coolantInfo);
+    }
+
+    private int expectedEnergyPerTick(AppraisalRecipe recipe, PluginStats stats, int duration, int totalCount) {
+        return (int) Math.ceil((double) recipe.energy() * Math.max(1, totalCount)
+                * stats.energyMultiplier() / Math.max(1, duration));
+    }
+
+    private void resetConsumption() {
+        expectedEnergyPerTick = 0;
+        currentEnergyPerTick = 0;
+        expectedCoolantPerInterval = 0;
+        currentCoolantPerInterval = 0;
+        expectedDuration = 0;
+    }
+
+    private void updatePreview(PluginStats stats) {
+        previewEnergyPerTick = 0;
+        previewCoolantPerInterval = 0;
+        previewDuration = 0;
+        AppraisalRecipe recipe = currentRecipe();
+        if (recipe == null || getAppraisalLevel() < recipe.minLevel()) {
+            return;
+        }
+        Plan preview = buildPlan(stats);
+        if (preview == null) {
+            return;
+        }
+        previewDuration = preview.duration();
+        previewEnergyPerTick = expectedEnergyPerTick(recipe, stats,
+                preview.duration(), preview.totalCount());
+        previewCoolantPerInterval = coolantCost(stats);
+    }
+
+    public int coolantInterval() {
+        return CoolantSystem.interval();
+    }
+
+    public double getCoolantEfficiency() {
+        return coolantInfo.valid() ? coolantInfo.efficiency() : 0.0D;
+    }
+
+    public net.neoforged.neoforge.fluids.FluidStack getCoolantFluid() {
+        return coolant.getFluid();
+    }
+
+    public int getExpectedEnergyPerTick() {
+        return expectedEnergyPerTick;
+    }
+
+    public int getCurrentEnergyPerTick() {
+        return currentEnergyPerTick;
+    }
+
+    public int getExpectedCoolantPerInterval() {
+        return expectedCoolantPerInterval;
+    }
+
+    public int getCurrentCoolantPerInterval() {
+        return currentCoolantPerInterval;
+    }
+
+    public int getExpectedDuration() {
+        return expectedDuration;
     }
 
     /**
@@ -223,8 +327,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
                 PluginStats stats = pluginStats();
                 int duration = Math.max(1, current.duration());
                 int totalCount = Math.max(1, current.totalCount());
-                int perTick = (int) Math.ceil(
-                        (double) recipe.energy() * totalCount * stats.energyMultiplier() / duration);
+                int perTick = expectedEnergyPerTick(recipe, stats, duration, totalCount);
                 if (perTick > 0 && energy.getEnergyStored() < perTick) {
                     return STATUS_NO_ENERGY;
                 }
@@ -433,6 +536,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private void completeTraining(Plan plan) {
+        previewDirty = true;
         ItemStack cardStack = inventory.getStackInSlot(SLOT_BLOCK_CARD);
         ItemStack expStack = inventory.getStackInSlot(SLOT_EXP_CARD);
         ItemStack pluginStack = inventory.getStackInSlot(SLOT_MODEL_PLUGIN);
@@ -495,6 +599,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         training = false;
         progress = 0;
         plan = null;
+        previewDirty = true;
         setChanged();
     }
 
@@ -503,10 +608,17 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             return null;
         }
         ItemStack stack = inventory.getStackInSlot(SLOT_TARGET);
-        if (stack.getItem() instanceof BlockItem blockItem) {
-            return AppraisalEngine.findRecipe(level, blockItem.getBlock().defaultBlockState());
+        if (!(stack.getItem() instanceof BlockItem blockItem)) {
+            return null;
         }
-        return null;
+        BlockState state = blockItem.getBlock().defaultBlockState();
+        if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedTargetState != state) {
+            cachedRecipe = AppraisalEngine.findRecipe(level, state);
+            cachedTargetState = state;
+            recipeDirty = false;
+            recipeEpoch = RecipeEpoch.current();
+        }
+        return cachedRecipe;
     }
 
     public int getAppraisalLevel() {
@@ -616,6 +728,11 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         cachedStats = null;
+        previewDirty = true;
+        coolantInfoDirty = true;
+        coolantInfoGeneration = -1;
+        recipeDirty = true;
+        recipeEpoch = -1;
         PluginStats stats = pluginStats();
         energy.setCapacity((int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier()));

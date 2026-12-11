@@ -103,10 +103,7 @@ public class DecayGeneratorBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        double localX = hit.getLocation().x - pos.getX();
-        double localZ = hit.getLocation().z - pos.getZ();
-
-        if (isCenter(localX, localZ)) {
+        if (GeneratorCornerInteraction.isCenter(hit, pos)) {
             if (!stack.isEmpty() && generator.isDecayInput(stack)
                     && generator.getInventory().getStackInSlot(DecayGeneratorBlockEntity.SLOT_CENTER).isEmpty()) {
                 generator.getInventory().setStackInSlot(DecayGeneratorBlockEntity.SLOT_CENTER,
@@ -118,32 +115,12 @@ public class DecayGeneratorBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        int slot = DecayGeneratorBlockEntity.PLUGIN_START + cornerIndex(localX, localZ);
-
-        if (stack.getCapability(Capabilities.EnergyStorage.ITEM) != null) {
-            if (!generator.getInventory().getStackInSlot(slot).isEmpty()) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            }
-            generator.getInventory().setStackInSlot(slot, stack.copyWithCount(1));
-            stack.shrink(1);
-            level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.5F, 1.0F);
-            return ItemInteractionResult.CONSUME;
-        }
-
-        if (!(stack.getItem() instanceof PluginItem plugin) || !stack.is(ModTags.Items.PLUGINS)) {
+        int slot = GeneratorCornerInteraction.slot(hit, pos, DecayGeneratorBlockEntity.PLUGIN_START);
+        if (!GeneratorCornerInteraction.canInsert(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!generator.getInventory().getStackInSlot(slot).isEmpty()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        int limit = plugin.installLimit();
-        if (limit != Integer.MAX_VALUE && generator.countPlugin(plugin) + 1 > limit) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        generator.getInventory().setStackInSlot(slot, stack.copyWithCount(1));
-        stack.shrink(1);
-        level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.5F, 1.0F);
-        return ItemInteractionResult.CONSUME;
+        return GeneratorCornerInteraction.insert(generator.pluginInventory(), slot, stack,
+                GeneratorCornerInteraction.plugin(stack), level, pos);
     }
 
     @Override
@@ -157,10 +134,7 @@ public class DecayGeneratorBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
 
-        double localX = hit.getLocation().x - pos.getX();
-        double localZ = hit.getLocation().z - pos.getZ();
-
-        if (isCenter(localX, localZ)) {
+        if (GeneratorCornerInteraction.isCenter(hit, pos)) {
             ItemStack stored = generator.getInventory().getStackInSlot(DecayGeneratorBlockEntity.SLOT_CENTER);
             if (generator.isDecayOutput(stored)) {
                 ItemStack extracted = generator.getInventory().extractItem(
@@ -174,25 +148,14 @@ public class DecayGeneratorBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
 
-        int slot = DecayGeneratorBlockEntity.PLUGIN_START + cornerIndex(localX, localZ);
-        ItemStack plugin = generator.getInventory().getStackInSlot(slot);
-        if (!plugin.isEmpty()) {
-            ItemStack extracted = generator.getInventory().extractItem(slot, 1, false);
-            if (!extracted.isEmpty()) {
-                player.getInventory().placeItemBackInInventory(extracted);
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1.0F);
-                return InteractionResult.CONSUME;
-            }
+        int slot = GeneratorCornerInteraction.slot(hit, pos, DecayGeneratorBlockEntity.PLUGIN_START);
+        ItemStack extracted = GeneratorCornerInteraction.extract(generator.pluginInventory(), slot);
+        if (!extracted.isEmpty()) {
+            player.getInventory().placeItemBackInInventory(extracted);
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1.0F);
+            return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
-    }
-
-    private static boolean isCenter(double x, double z) {
-        return x > 0.25D && x < 0.75D && z > 0.25D && z < 0.75D;
-    }
-
-    private static int cornerIndex(double x, double z) {
-        return (x < 0.5D ? 0 : 1) + (z < 0.5D ? 0 : 1) * 2;
     }
 
     @Override

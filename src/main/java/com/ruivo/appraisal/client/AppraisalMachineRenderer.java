@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public class AppraisalMachineRenderer implements BlockEntityRenderer<AppraisalMachineBlockEntity> {
 
-    private static final double BASE_HEIGHT = 0.95D;
+    private static final double BASE_HEIGHT = 1.04D;
     private static final double FLOAT_AMPLITUDE = 0.045D;
     private static final float ROTATION_SPEED = 45.0F;
     private static final float BLOCK_SCALE = 0.45F;

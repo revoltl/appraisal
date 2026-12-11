@@ -3,6 +3,7 @@ package com.ruivo.appraisal.registry;
 import com.ruivo.appraisal.AppraisalMod;
 import com.ruivo.appraisal.machine.AppraisalMachineBlockEntity;
 import com.ruivo.appraisal.machine.DecayGeneratorBlockEntity;
+import com.ruivo.appraisal.machine.LavaGeneratorBlockEntity;
 import com.ruivo.appraisal.machine.ModelTrainerBlockEntity;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +37,11 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("model_trainer",
                     () -> BlockEntityType.Builder.of(ModelTrainerBlockEntity::new,
                             ModBlocks.MODEL_TRAINER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<LavaGeneratorBlockEntity>> LAVA_GENERATOR =
+            BLOCK_ENTITIES.register("lava_generator",
+                    () -> BlockEntityType.Builder.of(LavaGeneratorBlockEntity::new,
+                            ModBlocks.LAVA_GENERATOR.get()).build(null));
 
     private ModBlockEntities() {
     }

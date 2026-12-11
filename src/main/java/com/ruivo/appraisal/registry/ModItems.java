@@ -6,6 +6,7 @@ import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.item.DecayGeneratorItem;
 import com.ruivo.appraisal.item.ElectricScannerItem;
 import com.ruivo.appraisal.item.ExperienceDataCardItem;
+import com.ruivo.appraisal.item.LavaGeneratorItem;
 import com.ruivo.appraisal.item.ModelTrainerItem;
 import com.ruivo.appraisal.item.NeutronGuideTowerItem;
 import com.ruivo.appraisal.plugin.ModelFamily;
@@ -81,6 +82,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MODEL_TRAINER = ITEMS.register(
             "model_trainer",
             () -> new ModelTrainerItem(ModBlocks.MODEL_TRAINER.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<BlockItem> LAVA_GENERATOR = ITEMS.register(
+            "lava_generator",
+            () -> new LavaGeneratorItem(ModBlocks.LAVA_GENERATOR.get(), new Item.Properties())
     );
 
     public static final DeferredItem<PluginItem> BLANK_PLUGIN = ITEMS.register(

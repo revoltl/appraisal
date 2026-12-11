@@ -15,18 +15,18 @@ public final class MekanismIntegration extends OreIntegration {
     public MekanismIntegration() {
         super("mekanism", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("mekanism:tin_ore", 15.0D, 0),
-                        new OreEntry("mekanism:osmium_ore", 12.0D, 0),
-                        new OreEntry("mekanism:uranium_ore", 8.0D, 0),
-                        new OreEntry("mekanism:fluorite_ore", 10.0D, 0),
-                        new OreEntry("mekanism:lead_ore", 10.0D, 0)
+                        new OreEntry("mekanism:tin_ore", 18D, 0),
+                        new OreEntry("mekanism:osmium_ore", 15D, 0),
+                        new OreEntry("mekanism:uranium_ore", 10D, 0),
+                        new OreEntry("mekanism:fluorite_ore", 12D, 0),
+                        new OreEntry("mekanism:lead_ore", 12D, 0)
                 ),
                 Blocks.DEEPSLATE, List.of(
-                        new OreEntry("mekanism:deepslate_tin_ore", 15.0D, 0),
-                        new OreEntry("mekanism:deepslate_osmium_ore", 12.0D, 0),
-                        new OreEntry("mekanism:deepslate_uranium_ore", 8.0D, 0),
-                        new OreEntry("mekanism:deepslate_fluorite_ore", 10.0D, 0),
-                        new OreEntry("mekanism:deepslate_lead_ore", 10.0D, 0)
+                        new OreEntry("mekanism:deepslate_tin_ore", 18D, 0),
+                        new OreEntry("mekanism:deepslate_osmium_ore", 15D, 0),
+                        new OreEntry("mekanism:deepslate_uranium_ore", 10D, 0),
+                        new OreEntry("mekanism:deepslate_fluorite_ore", 12D, 0),
+                        new OreEntry("mekanism:deepslate_lead_ore", 12D, 0)
                 )
         ));
     }

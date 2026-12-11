@@ -36,7 +36,7 @@ public class DecayGeneratorRenderer implements BlockEntityRenderer<DecayGenerato
         ItemStack center = generator.getInventory().getStackInSlot(DecayGeneratorBlockEntity.SLOT_CENTER);
         if (!center.isEmpty()) {
             pose.pushPose();
-            pose.translate(0.5D, 1.075D + Math.sin(time * 1.4F) * 0.045D, 0.5D);
+            pose.translate(0.5D, 1.23D + Math.sin(time * 1.4F) * 0.045D, 0.5D);
             pose.mulPose(Axis.YP.rotationDegrees((time * 45.0F) % 360.0F));
             pose.scale(0.4F, 0.4F, 0.4F);
             Minecraft.getInstance().getItemRenderer().renderStatic(center, ItemDisplayContext.FIXED,
@@ -52,7 +52,7 @@ public class DecayGeneratorRenderer implements BlockEntityRenderer<DecayGenerato
             }
             pose.pushPose();
             pose.translate(CORNERS[index][0],
-                    0.88D + Math.sin(time * 1.4F + index) * 0.03D,
+                    0.99D + Math.sin(time * 1.4F + index) * 0.03D,
                     CORNERS[index][1]);
             pose.mulPose(Axis.YP.rotationDegrees((time * 40.0F + index * 90.0F) % 360.0F));
             pose.scale(0.28F, 0.28F, 0.28F);

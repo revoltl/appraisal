@@ -3,6 +3,7 @@
     "appraisal:appraisal_machine",
     "appraisal:neutron_guide_tower",
     "appraisal:decay_generator",
-    "appraisal:model_trainer"
+    "appraisal:model_trainer",
+    "appraisal:lava_generator"
   ]
 }
