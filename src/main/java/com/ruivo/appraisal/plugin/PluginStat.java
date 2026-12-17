@@ -12,6 +12,7 @@ package com.ruivo.appraisal.plugin;
 public enum PluginStat {
 
     APPRAISAL_LEVEL("appraisal_level", Format.LEVEL, true, Group.RIGHT),
+    PARALLEL_THREADS("parallel_threads", Format.LEVEL, true, Group.RIGHT),
     APPRAISAL_SPEED("appraisal_speed", Format.PERCENT, true, Group.RIGHT),
     PRODUCT_CHANCE("product_chance", Format.PERCENT, true, Group.RIGHT),
     BLOCK_CONSUMPTION("block_consumption", Format.PERCENT, false, Group.RIGHT),
@@ -19,6 +20,8 @@ public enum PluginStat {
     COOLANT_CONSUMPTION("coolant_consumption", Format.PERCENT, false, Group.RIGHT),
     STACK_SIZE("stack_size", Format.MULTIPLIER, true, Group.RIGHT),
     VOID("void", Format.BOOLEAN, true, Group.RIGHT),
+    EXPERIENCE_LEARNING("experience_learning", Format.BOOLEAN, true, Group.RIGHT),
+    INFINITE_POSSIBILITY("infinite_possibility", Format.BOOLEAN, true, Group.RIGHT),
     CAPACITY("capacity", Format.PERCENT, true, Group.LEFT),
     TRANSFER("transfer", Format.PERCENT, true, Group.LEFT),
     GENERATOR_EFFICIENCY("generator_efficiency", Format.PERCENT, true, Group.LEFT),

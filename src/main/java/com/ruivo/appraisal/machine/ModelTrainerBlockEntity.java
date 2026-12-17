@@ -7,12 +7,12 @@ import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.item.ExperienceDataCardItem;
 import com.ruivo.appraisal.plugin.ModelNames;
 import com.ruivo.appraisal.plugin.ModelPluginItem;
-import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.recipe.AppraisalOutput;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModBlockEntities;
+import com.ruivo.appraisal.registry.ModTags;
 import com.ruivo.appraisal.training.TrainingResults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -56,7 +56,8 @@ import java.util.Map;
  * <p>训练时长基础六千刻，速度插件可以缩短。完成时消耗方块数据卡里所有可训练的产物，
  * 把经验数据卡压到对应阶段，并把倍率写进分类模型插件。</p>
  */
-public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider {
+public class ModelTrainerBlockEntity extends LearningMachine implements MenuProvider {
+    private final SolarGeneration.Panel solarPanel = new SolarGeneration.Panel();
 
     public static final int SLOT_BLOCK_CARD = 0;
     public static final int SLOT_MODEL_PLUGIN = 1;
@@ -99,6 +100,11 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     private boolean recipeDirty = true;
     private int recipeEpoch = -1;
 
+    // CONTAINER 是不可变组件，只有卡内容、目标配方、等级或权限变化才重新统计。
+    private record Samples(ItemContainerContents contents, AppraisalRecipe recipe, int epoch,
+                           int level, boolean infinite, Map<Item, Integer> counts) {}
+    private Samples samples;
+
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
         public int getSlotLimit(int slot) {
@@ -108,9 +114,8 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (slot >= PLUGIN_START) {
-                cachedStats = null;
-            }
+            if (slot >= PLUGIN_START) invalidatePlugins();
+            if (slot == SLOT_BLOCK_CARD || slot == SLOT_TARGET) samples = null;
             previewDirty = true;
             if (slot == SLOT_TARGET) {
                 recipeDirty = true;
@@ -132,6 +137,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
 
     private boolean training;
     private int progress;
+    private int coolantWorkTicks;
     private int progressTotal;
     private int requiredLevel;
 
@@ -141,7 +147,8 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     private record Entry(Item item, int count, double multiplier) {
     }
 
-    private record Plan(Block block, List<Entry> entries, int experienceCost, int duration, int totalCount) {
+    private record Plan(Block block, ModelPluginItem model, boolean infinite, Map<Item, Integer> counts,
+                        List<Entry> entries, int experienceCost, int duration, int totalCount) {
     }
 
     public ModelTrainerBlockEntity(BlockPos pos, BlockState state) {
@@ -168,10 +175,10 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
                 AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier()));
         energy.setTransferLimit((int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
-        energy.addEnergy(SolarGeneration.fePerTick(stats, level, pos));
+        energy.addEnergy(solarPanel.generate(stats, level, pos, energy.getMaxEnergyStored() - energy.getEnergyStored()));
 
         if (!training) {
-            if (previewDirty) {
+            if (previewDirty || (cachedRecipe != null && recipeEpoch != RecipeEpoch.current())) {
                 updatePreview(stats);
                 previewDirty = false;
             }
@@ -206,7 +213,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         int perTick = expectedEnergyPerTick(recipe, stats, duration, totalCount);
         int coolantCost = coolantCost(stats);
         int coolantInterval = coolantInterval();
-        boolean coolantTick = progress % coolantInterval == 0;
+        boolean coolantTick = WorkCost.coolantDue(coolantWorkTicks, coolantInterval);
         expectedDuration = duration;
         expectedEnergyPerTick = perTick;
         expectedCoolantPerInterval = coolantCost;
@@ -227,7 +234,11 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             CoolantSystem.consume(coolant, stats, coolantInfo);
         }
         progressTotal = duration;
+        if (coolantCost > 0) {
+            coolantWorkTicks = WorkCost.afterCoolantTick(coolantWorkTicks, coolantInterval);
+        }
         progress++;
+        level.blockEntityChanged(pos);
         if (progress >= duration) {
             completeTraining(current);
         }
@@ -351,7 +362,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             return STATUS_MISSING_TARGET;
         }
         PluginStats stats = pluginStats();
-        int level = AppraisalConfig.MODEL_TRAINER_LEVEL.get() + stats.levelBonus();
+        int level = getMachineLevel() + stats.levelBonus();
         if (level < recipe.minLevel()) {
             return STATUS_LEVEL_TOO_LOW;
         }
@@ -449,28 +460,39 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         int duration = Math.max(1, (int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_TRAINING_TIME.get() / stats.speedMultiplier()));
         int totalCount = entries.stream().mapToInt(Entry::count).sum();
-        return new Plan(recipe.input().representativeBlock(), entries, cost, duration, totalCount);
+        return new Plan(recipe.input().representativeBlock(), modelPlugin, stats.infinitePossibility(),
+                counts, entries, cost, duration, totalCount);
     }
 
     private Map<Item, Integer> countTrainable(ItemStack card, AppraisalRecipe recipe, int level) {
+        ItemContainerContents contents = card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        boolean infinite = pluginStats().infinitePossibility();
+        int epoch = RecipeEpoch.current();
+        if (samples != null && samples.contents() == contents && samples.recipe() == recipe
+                && samples.epoch() == epoch && samples.level() == level && samples.infinite() == infinite) {
+            return samples.counts();
+        }
+
         Map<Item, Integer> counts = new LinkedHashMap<>();
-        ItemContainerContents contents = card.getOrDefault(
-                DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         for (int index = 0; index < contents.getSlots(); index++) {
             ItemStack stack = contents.getStackInSlot(index);
-            if (stack.isEmpty()) {
-                continue;
-            }
+            if (stack.isEmpty()) continue;
+            boolean listed = false;
+            boolean unlocked = false;
             for (AppraisalOutput output : recipe.outputs()) {
-                if (output.minLevel() > level) {
-                    continue;
-                }
-                if (stack.is(output.result().item().value())) {
-                    counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                if (!stack.is(output.result().item().value())) continue;
+                listed = true;
+                if (output.minLevel() <= level) {
+                    unlocked = true;
                     break;
                 }
             }
+            // 锁定的原配方产物不能通过无限可能绕过等级。未入选的样本留在卡里。
+            if (unlocked || (!listed && infinite && !stack.is(ModTags.Items.INFINITE_BLACKLIST))) {
+                counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
         }
+        samples = new Samples(contents, recipe, epoch, level, infinite, counts);
         return counts;
     }
 
@@ -488,9 +510,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private static int experienceCost(int kinds, PluginStats stats) {
-        double base = kinds <= 9 ? ExperienceRules.PRIOR_ONE
-                : kinds <= 18 ? ExperienceRules.PRIOR_TWO
-                : ExperienceRules.PRIOR_THREE;
+        double base = ExperienceRules.trainingBase(kinds);
         return (int) Math.round(base * stats.blockConsumeChance());
     }
 
@@ -526,13 +546,14 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         if (!(card.getItem() instanceof BlockDataCardItem)) {
             return false;
         }
-        Map<Item, Integer> counts = countTrainable(card, recipe, getAppraisalLevel());
-        for (Entry entry : plan.entries()) {
-            if (counts.getOrDefault(entry.item(), 0) < entry.count()) {
-                return false;
-            }
+        if (!inventory.getStackInSlot(SLOT_MODEL_PLUGIN).is(plan.model())
+                || plan.infinite() != pluginStats().infinitePossibility()) {
+            return false;
         }
-        return true;
+        Map<Item, Integer> counts = countTrainable(card, recipe, getAppraisalLevel());
+        // 同一次样本统计可直接复用，重新统计后需核对目标和全部样本。
+        if (plan.counts() == counts) return true;
+        return plan.block() == recipe.input().representativeBlock() && plan.counts().equals(counts);
     }
 
     private void completeTraining(Plan plan) {
@@ -555,7 +576,8 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
                 results.put(BuiltInRegistries.ITEM.getKey(entry.item()), entry.multiplier());
             }
             TrainingResults.write(pluginStack, plan.block(), results,
-                    pluginStats().voidEnabled());
+                    pluginStats().voidEnabled(), plan.infinite());
+            if (pluginStats().experienceLearning()) learn(ExperienceRules.trainingBase(plan.counts().size()) / 5);
             if (level != null) {
                 ModelPluginItem modelPlugin = (ModelPluginItem) pluginStack.getItem();
                 String nameKey = ModelNames.random(modelPlugin.family(), level.random);
@@ -621,8 +643,17 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         return cachedRecipe;
     }
 
+    @Override public int getMachineLevel() {
+        return AppraisalConfig.MODEL_TRAINER_LEVEL.get() + upgrades();
+    }
+
     public int getAppraisalLevel() {
-        return AppraisalConfig.MODEL_TRAINER_LEVEL.get() + pluginStats().levelBonus();
+        return getMachineLevel() + pluginStats().levelBonus();
+    }
+
+    @Override void invalidatePlugins() {
+        cachedStats = null;
+        previewDirty = true;
     }
 
     public PluginStats pluginStats() {
@@ -631,7 +662,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
                 stacks.add(inventory.getStackInSlot(index));
             }
-            cachedStats = PluginAggregator.aggregate(stacks);
+            cachedStats = aggregatePlugins(stacks);
         }
         return cachedStats;
     }
@@ -719,6 +750,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         tag.put("coolant", coolantTag);
         tag.putBoolean("training", training);
         tag.putInt("progress", progress);
+        tag.putInt("coolantWorkTicks", coolantWorkTicks);
         tag.putInt("progressTotal", progressTotal);
         tag.putInt("requiredLevel", requiredLevel);
     }
@@ -728,14 +760,17 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         cachedStats = null;
+        samples = null;
+        plan = null;
         previewDirty = true;
         coolantInfoDirty = true;
         coolantInfoGeneration = -1;
         recipeDirty = true;
         recipeEpoch = -1;
         PluginStats stats = pluginStats();
-        energy.setCapacity((int) Math.round(
-                AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier()));
+        // Do not truncate shared capacity before the chunk has finished loading.
+        energy.setCapacity(Math.max(tag.getInt("energy"), (int) Math.round(
+                AppraisalConfig.MODEL_TRAINER_ENERGY_CAPACITY.get() * stats.capacityMultiplier())));
         energy.setTransferLimit((int) Math.round(
                 AppraisalConfig.MODEL_TRAINER_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
         energy.setEnergy(tag.getInt("energy"));
@@ -744,6 +779,7 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
         }
         training = tag.getBoolean("training");
         progress = tag.getInt("progress");
+        coolantWorkTicks = Math.max(0, tag.getInt("coolantWorkTicks"));
         progressTotal = tag.getInt("progressTotal");
         requiredLevel = tag.getInt("requiredLevel");
     }
@@ -795,7 +831,10 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
                 return;
             }
             energy = Math.min(capacity, energy + amount);
-            setChanged();
+            // Charging does not change a comparator output.
+            if (level != null) {
+                level.blockEntityChanged(worldPosition);
+            }
         }
 
         @Override
@@ -807,4 +846,6 @@ public class ModelTrainerBlockEntity extends BlockEntity implements MenuProvider
             return received;
         }
     }
+
+    @Override void sharingChanged() { invalidatePlugins(); }
 }

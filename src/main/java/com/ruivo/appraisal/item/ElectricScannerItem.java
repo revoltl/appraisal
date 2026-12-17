@@ -1,8 +1,5 @@
 package com.ruivo.appraisal.item;
 
-import com.ruivo.appraisal.appraisal.AppraisalDrop;
-import com.ruivo.appraisal.appraisal.AppraisalEngine;
-import com.ruivo.appraisal.appraisal.AppraisalMode;
 import com.ruivo.appraisal.AppraisalConfig;
 import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.plugin.tool.ToolPluginInventory;
@@ -10,14 +7,11 @@ import com.ruivo.appraisal.plugin.tool.ToolPluginStats;
 import com.ruivo.appraisal.machine.SolarGeneration;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModDataComponents;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-
-import java.util.List;
 
 /**
  * 电动扫描仪。鉴定等级二级，没有耐久，单次消耗按配方能耗换算。
@@ -48,7 +42,7 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
     public static int capacity(ItemStack stack) {
         Double multiplier = stack.get(ModDataComponents.SCANNER_CAPACITY_MULTIPLIER.get());
         if (multiplier == null) {
-            multiplier = refreshCapacityMultiplier(stack);
+            multiplier = ToolPluginStats.general(stack).capacityMultiplier();
         }
         return (int) Math.round(AppraisalConfig.SCANNER_CAPACITY.get() * multiplier);
     }
@@ -70,7 +64,10 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
             return;
         }
         int stored = getEnergy(stack);
-        if (stored >= capacity(stack)) {
+        int capacity = capacity(stack);
+        if (stored >= capacity) {
+            // Older scanners may still hold charge above their local capacity.
+            if (stored > capacity) setEnergy(stack, capacity);
             return;
         }
         int solar = SolarGeneration.fePerTick(ToolPluginStats.general(stack), level, player.blockPosition());
@@ -111,13 +108,6 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
     }
 
     @Override
-    protected List<AppraisalDrop> roll(ItemStack tool, AppraisalRecipe recipe, int level, ServerLevel serverLevel) {
-        ToolPluginStats stats = toolPluginStats(tool, recipe.input().representativeBlock());
-        return AppraisalEngine.roll(recipe, AppraisalMode.DIRECT, level, serverLevel.random,
-                1.0D, stats.bonusChances(), stats.suppressOthers(), stats.whitelist());
-    }
-
-    @Override
     public boolean isEnchantable(ItemStack stack) {
         return true;
     }
@@ -134,7 +124,7 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.round(13.0F * getEnergy(stack) / capacity(stack));
+        return Mth.clamp(Math.round(13.0F * getEnergy(stack) / capacity(stack)), 0, 13);
     }
 
     @Override

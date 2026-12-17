@@ -25,7 +25,7 @@ import java.util.List;
 public final class DecayGenerationRecipeCategory implements IRecipeCategory<DecayGenerationRecipe> {
 
     public static final RecipeType<DecayGenerationRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "05_decay_generation"),
+            ResourceLocation.fromNamespaceAndPath("appraisal", "06_decay_generation"),
             DecayGenerationRecipe.class);
 
     private static final int WIDTH = 160;

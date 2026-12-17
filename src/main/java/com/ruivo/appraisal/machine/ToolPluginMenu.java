@@ -1,11 +1,10 @@
 package com.ruivo.appraisal.machine;
 
-import com.ruivo.appraisal.plugin.PluginItem;
-import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.plugin.tool.PluginSlotLayout;
 import com.ruivo.appraisal.plugin.tool.ToolPluginInventory;
+import com.ruivo.appraisal.plugin.tool.ToolPluginStats;
 import com.ruivo.appraisal.registry.ModMenus;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -13,9 +12,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.SlotItemHandler;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 鉴定工具的插件配置面板。九个插件槽，布局与鉴定机的插件页一致。
@@ -25,16 +21,22 @@ public class ToolPluginMenu extends AbstractContainerMenu {
     public static final int PLUGIN_SLOTS = ToolPluginInventory.SLOTS;
 
     private final ToolPluginInventory plugins;
+    private final ItemStack opened;
 
     public ToolPluginMenu(int id, Inventory playerInventory) {
         super(ModMenus.TOOL_PLUGINS.get(), id);
         ItemStack tool = playerInventory.player.getMainHandItem();
+        this.opened = tool;
         this.plugins = new ToolPluginInventory(tool);
 
         for (int index = 0; index < PLUGIN_SLOTS; index++) {
             int pluginIndex = index;
             addSlot(new SlotItemHandler(plugins, index,
                     PluginSlotLayout.slotX(index), PluginSlotLayout.slotY(index)) {
+                @Override public void setChanged() {
+                    super.setChanged();
+                    plugins.save();
+                }
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return plugins.isItemValid(pluginIndex, stack);
@@ -54,7 +56,7 @@ public class ToolPluginMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.getMainHandItem().getItem() instanceof PluginConfigurableTool;
+        return player.getMainHandItem() == opened && opened.getItem() instanceof PluginConfigurableTool;
     }
 
     @Override
@@ -83,7 +85,7 @@ public class ToolPluginMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        plugins.save();
+        if (!player.level().isClientSide) plugins.save();
     }
 
     public ItemStack getPluginStack(int index) {
@@ -91,15 +93,6 @@ public class ToolPluginMenu extends AbstractContainerMenu {
     }
 
     public PluginStats getPluginStats() {
-        List<PluginSpec> specs = new ArrayList<>(PLUGIN_SLOTS);
-        for (int index = 0; index < PLUGIN_SLOTS; index++) {
-            ItemStack stack = plugins.getStackInSlot(index);
-            if (stack.getItem() instanceof PluginItem plugin && !plugin.spec().isEmpty()) {
-                for (int count = 0; count < stack.getCount(); count++) {
-                    specs.add(plugin.spec());
-                }
-            }
-        }
-        return PluginStats.combine(specs);
+        return ToolPluginStats.general(opened);
     }
 }

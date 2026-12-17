@@ -1,6 +1,9 @@
 package com.ruivo.appraisal.appraisal;
 
 import com.ruivo.appraisal.compat.Integrations;
+import com.ruivo.appraisal.recipe.OutputKind;
+import com.ruivo.appraisal.registry.ModTags;
+import net.minecraft.world.item.BlockItem;
 import com.ruivo.appraisal.recipe.AppraisalOutput;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModRecipes;
@@ -44,12 +47,17 @@ public final class AppraisalEngine {
      */
     @Nullable
     public static AppraisalRecipe findRecipe(Level level, BlockState state) {
+        return findRecipe(level, state, null);
+    }
+
+    @Nullable
+    public static AppraisalRecipe findRecipe(Level level, BlockState state, @Nullable AppraisalMode mode) {
         if (state.isAir() || state.hasBlockEntity()) {
             return null;
         }
         for (RecipeHolder<AppraisalRecipe> holder : level.getRecipeManager().getAllRecipesFor(ModRecipes.APPRAISAL_TYPE.get())) {
             AppraisalRecipe recipe = holder.value();
-            if (recipe.input().test(state)) {
+            if ((mode == null || recipe.allows(mode)) && recipe.input().test(state)) {
                 return augment(recipe);
             }
         }
@@ -83,6 +91,56 @@ public final class AppraisalEngine {
         if (!recipe.allows(mode)) {
             return List.of();
         }
+        List<AppraisalOutput> available = prepareOutputs(recipe, level, chanceMultiplier,
+                bonusChances, suppressOthers, whitelist);
+        if (available.isEmpty()) {
+            return List.of();
+        }
+        return switch (mode) {
+            case DIRECT -> ProbabilityCalculator.rollWeighted(available, random);
+            case ADVANCED -> ProbabilityCalculator.rollIndependent(available, random);
+        };
+    }
+
+    public static final int MISSING_INFINITY = 1;
+    public static final int BLACKLISTED = 2;
+    public record ModelOutputs(List<AppraisalOutput> outputs, int issue) {}
+
+    public static ModelOutputs prepareModelOutputs(AppraisalRecipe recipe, int level, double chanceMultiplier,
+            Map<Item, Double> bonusChances, boolean suppressOthers, Set<Item> whitelist,
+            Map<Item, Double> extra, boolean infinite) {
+        List<AppraisalOutput> outputs = prepareOutputs(recipe, level,
+                chanceMultiplier, bonusChances, suppressOthers, whitelist);
+        int issue = 0;
+        if (!extra.isEmpty()) {
+            // 包括未解锁的条目，避免等级绕过或同一产物重复抽取。
+            var unlisted = new java.util.LinkedHashMap<>(extra);
+            for (AppraisalOutput listed : recipe.outputs()) unlisted.remove(listed.result().item().value());
+            if (!unlisted.isEmpty()) {
+                List<AppraisalOutput> combined = new ArrayList<>(outputs);
+                for (var entry : unlisted.entrySet()) {
+                    Item item = entry.getKey();
+                    if (item.builtInRegistryHolder().is(ModTags.Items.INFINITE_BLACKLIST)) {
+                        if (issue == 0) issue = BLACKLISTED;
+                        continue;
+                    }
+                    if (!infinite) {
+                        issue = MISSING_INFINITY;
+                        continue;
+                    }
+                    OutputKind kind = item instanceof BlockItem ? OutputKind.BLOCK : OutputKind.ITEM;
+                    combined.add(new AppraisalOutput(new AppraisalOutput.Entry(kind, item.builtInRegistryHolder()),
+                            entry.getValue() * 100.0D * chanceMultiplier, recipe.minLevel()));
+                }
+                outputs = List.copyOf(combined);
+            }
+        }
+        return new ModelOutputs(outputs, issue);
+    }
+
+    public static List<AppraisalOutput> prepareOutputs(AppraisalRecipe recipe, int level, double chanceMultiplier,
+                                                        Map<Item, Double> bonusChances, boolean suppressOthers,
+                                                        Set<Item> whitelist) {
         List<AppraisalOutput> available = new ArrayList<>();
         for (AppraisalOutput output : recipe.outputs()) {
             if (output.minLevel() > level) {
@@ -96,12 +154,6 @@ public final class AppraisalEngine {
                     + bonusChances.getOrDefault(item, 0.0D) * 100.0D) * chanceMultiplier;
             available.add(new AppraisalOutput(output.result(), probability, output.minLevel()));
         }
-        if (available.isEmpty()) {
-            return List.of();
-        }
-        return switch (mode) {
-            case DIRECT -> ProbabilityCalculator.rollWeighted(available, random);
-            case ADVANCED -> ProbabilityCalculator.rollIndependent(available, random);
-        };
+        return List.copyOf(available);
     }
 }

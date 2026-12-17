@@ -1,9 +1,11 @@
 package com.ruivo.appraisal;
 
 import com.mojang.logging.LogUtils;
+import com.ruivo.appraisal.appraisal.AppraisalLevels;
 import com.ruivo.appraisal.brewing.MendeleevBrewing;
 import com.ruivo.appraisal.client.ClientSetup;
 import com.ruivo.appraisal.command.AppraisalCommands;
+import com.ruivo.appraisal.compat.CuriosGogglesCompat;
 import com.ruivo.appraisal.compat.Integrations;
 import com.ruivo.appraisal.compat.actuallyadditions.ActuallyAdditionsIntegration;
 import com.ruivo.appraisal.compat.ae2.AppliedEnergisticsIntegration;
@@ -18,15 +20,18 @@ import com.ruivo.appraisal.compat.mysticalagriculture.MysticalAgricultureIntegra
 import com.ruivo.appraisal.compat.powah.PowahIntegration;
 import com.ruivo.appraisal.compat.rftools.RFToolsIntegration;
 import com.ruivo.appraisal.item.ScannerEnergyStorage;
+import com.ruivo.appraisal.item.AppraiserGoggles;
 import com.ruivo.appraisal.machine.AppraisalMachineBlockEntity;
 import com.ruivo.appraisal.machine.CoolantSystem;
 import com.ruivo.appraisal.machine.DecayGeneratorBlockEntity;
 import com.ruivo.appraisal.machine.LavaGeneratorBlockEntity;
 import com.ruivo.appraisal.machine.ModelTrainerBlockEntity;
+import com.ruivo.appraisal.machine.PluginBoxBlockEntity;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlockEntity;
 import com.ruivo.appraisal.machine.RecipeEpoch;
 import com.ruivo.appraisal.plugin.PluginTooltipHandler;
 import com.ruivo.appraisal.registry.ModAttachments;
+import com.ruivo.appraisal.registry.ModAttributes;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModBlocks;
 import com.ruivo.appraisal.registry.ModDataComponents;
@@ -43,6 +48,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -65,8 +71,17 @@ public final class AppraisalMod {
         modBus.addListener(NeutronGuideTowerBlockEntity::registerCapabilities);
         modBus.addListener(DecayGeneratorBlockEntity::registerCapabilities);
         modBus.addListener(ModelTrainerBlockEntity::registerCapabilities);
+        modBus.addListener(PluginBoxBlockEntity::registerCapabilities);
         modBus.addListener(LavaGeneratorBlockEntity::registerCapabilities);
         com.ruivo.appraisal.network.ModNetwork.register(modBus);
+        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Reloading.class, event -> {
+            if (event.getConfig().getSpec() != AppraisalConfig.SPEC) return;
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null) server.execute(() -> com.ruivo.appraisal.machine.PluginSharing.reload(server));
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.OnDatapackSyncEvent.class, event -> {
+            if (event.getPlayer() == null) com.ruivo.appraisal.machine.PluginSharing.reload(event.getPlayerList().getServer());
+        });
         ModDataComponents.register(modBus);
         ModBlocks.register(modBus);
         ModItems.register(modBus);
@@ -79,16 +94,29 @@ public final class AppraisalMod {
         ModRecipes.register(modBus);
         ModTabs.register(modBus);
         ModAttachments.register(modBus);
+        ModAttributes.register(modBus);
         ModEffects.register(modBus);
         ModPotions.register(modBus);
 
         NeoForge.EVENT_BUS.addListener(AppraisalCommands::register);
+        NeoForge.EVENT_BUS.addListener(AppraisalLevels::onPlayerLogin);
+        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerLogin);
+        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerRespawn);
+        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onEquipmentChange);
         NeoForge.EVENT_BUS.addListener(MendeleevBrewing::register);
         NeoForge.EVENT_BUS.addListener(PluginTooltipHandler::onTooltip);
         NeoForge.EVENT_BUS.addListener(AppraisalMod::onAddReloadListener);
 
+        boolean hasCurios = ModList.get().isLoaded("curios");
+        if (hasCurios) {
+            CuriosGogglesCompat.register();
+        }
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init(modBus);
+            if (hasCurios) {
+                modBus.addListener(FMLClientSetupEvent.class,
+                        event -> event.enqueueWork(CuriosGogglesCompat.Client::register));
+            }
             container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         }
 

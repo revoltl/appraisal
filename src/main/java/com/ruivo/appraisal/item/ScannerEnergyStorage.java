@@ -17,7 +17,7 @@ public final class ScannerEnergyStorage implements IEnergyStorage {
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
         int stored = ElectricScannerItem.getEnergy(stack);
-        int accepted = Math.min(ElectricScannerItem.capacity(stack) - stored, maxReceive);
+        int accepted = Math.max(0, Math.min(ElectricScannerItem.capacity(stack) - stored, maxReceive));
         if (!simulate && accepted > 0) {
             ElectricScannerItem.setEnergy(stack, stored + accepted);
         }

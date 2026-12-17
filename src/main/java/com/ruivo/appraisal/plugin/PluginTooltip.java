@@ -40,13 +40,20 @@ public final class PluginTooltip {
             }
             if (stat.format() == PluginStat.Format.BOOLEAN) {
                 if (value > 0.0D) {
+                    if (stat == PluginStat.EXPERIENCE_LEARNING) {
+                        for (String device : List.of("machine", "trainer", "tool")) {
+                            good.add(Component.translatable(stat.tooltipKey() + "." + device)
+                                    .withColor(GOOD_COLOR));
+                        }
+                        continue;
+                    }
+                    good.add(Component.translatable(stat.tooltipKey())
+                            .withStyle(style -> style.withColor(GOOD_COLOR)));
                     if (stat == PluginStat.VOID) {
-                        good.add(Component.translatable(stat.tooltipKey())
-                                .withStyle(style -> style.withColor(GOOD_COLOR)));
                         good.add(Component.translatable("tooltip.appraisal.plugin.void.training")
                                 .withStyle(style -> style.withColor(GOOD_COLOR)));
-                    } else {
-                        good.add(Component.translatable(stat.tooltipKey())
+                    } else if (stat == PluginStat.INFINITE_POSSIBILITY) {
+                        good.add(Component.translatable(stat.tooltipKey() + ".machine")
                                 .withStyle(style -> style.withColor(GOOD_COLOR)));
                     }
                 }

@@ -4,6 +4,7 @@ import com.ruivo.appraisal.AppraisalMod;
 import com.ruivo.appraisal.machine.AppraisalMachineMenu;
 import com.ruivo.appraisal.machine.BlockDataCardMenu;
 import com.ruivo.appraisal.machine.ModelTrainerMenu;
+import com.ruivo.appraisal.machine.PluginBoxMenu;
 import com.ruivo.appraisal.machine.ToolPluginMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
@@ -30,6 +31,10 @@ public final class ModMenus {
     public static final Supplier<MenuType<ModelTrainerMenu>> MODEL_TRAINER =
             MENUS.register("model_trainer",
                     () -> IMenuTypeExtension.create(ModelTrainerMenu::new));
+
+    public static final Supplier<MenuType<PluginBoxMenu>> PLUGIN_BOX =
+            MENUS.register("plugin_box",
+                    () -> IMenuTypeExtension.create(PluginBoxMenu::new));
 
     public static final Supplier<MenuType<ToolPluginMenu>> TOOL_PLUGINS =
             MENUS.register("tool_plugins",

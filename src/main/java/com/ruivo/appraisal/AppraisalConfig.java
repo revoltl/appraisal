@@ -16,6 +16,9 @@ public final class AppraisalConfig {
     public static final ModConfigSpec.IntValue MODEL_TRAINER_ENERGY_TRANSFER;
     public static final ModConfigSpec.IntValue MODEL_TRAINER_TRAINING_TIME;
     public static final ModConfigSpec.IntValue COOLANT_INTERVAL;
+    public static final ModConfigSpec.IntValue MAX_SHARING_TOWERS;
+    public static final ModConfigSpec.IntValue PLUGIN_BOX_CAPACITY;
+    public static final ModConfigSpec.IntValue PLUGIN_BOX_TRANSFER;
     public static final ModConfigSpec.IntValue DECAY_GENERATOR_CAPACITY;
     public static final ModConfigSpec.IntValue DECAY_GENERATOR_TRANSFER;
     public static final ModConfigSpec.IntValue DECAY_GENERATOR_GENERATION;
@@ -55,7 +58,7 @@ public final class AppraisalConfig {
         MACHINE_ENERGY_TRANSFER = builder
                 .comment("鉴定机的基础能量传输速度，单位 FE/t。电容插件按倍率放大这个值\nBase energy transfer rate of the Appraisal Machine in FE/t. Capacitor plugins multiply this value.")
                 .translation("appraisal.configuration.machineEnergyTransfer")
-                .defineInRange("machineEnergyTransfer", 200, 10, 1_000_000);
+                .defineInRange("machineEnergyTransfer", 256, 10, 1_000_000);
 
         MODEL_TRAINER_LEVEL = builder
                 .comment("模型训练机的默认鉴定等级，机器等级与插件等级相加后生效\nDefault appraisal level of the Model Trainer. Machine and plugin levels are added.")
@@ -70,7 +73,7 @@ public final class AppraisalConfig {
         MODEL_TRAINER_ENERGY_TRANSFER = builder
                 .comment("模型训练机的基础能量传输速度，单位 FE/t。电容插件按倍率放大这个值\nBase energy transfer rate of the Model Trainer in FE/t. Capacitor plugins multiply this value.")
                 .translation("appraisal.configuration.modelTrainerEnergyTransfer")
-                .defineInRange("modelTrainerEnergyTransfer", 200, 10, 1_000_000);
+                .defineInRange("modelTrainerEnergyTransfer", 256, 10, 1_000_000);
 
         MODEL_TRAINER_TRAINING_TIME = builder
                 .comment("模型训练机每次训练的基础时长，单位游戏刻。速度插件按倍率缩短这个值\nBase training time of the Model Trainer in ticks. Speed plugins divide this value.")
@@ -81,6 +84,21 @@ public final class AppraisalConfig {
                 .comment("冷却液的消耗间隔，单位游戏刻\nCoolant consumption interval in ticks.")
                 .translation("appraisal.configuration.coolantInterval")
                 .defineInRange("coolantInterval", 20, 1, 1_200);
+
+        MAX_SHARING_TOWERS = builder
+                .comment("每区块同时工作的分享塔上限，0 禁用，-1 不限。超限时全部停机。\nActive sharing towers per chunk. 0 disables, -1 unlimited. All stop on conflict.")
+                .translation("appraisal.configuration.maxSharingTowersPerChunk")
+                .defineInRange("maxSharingTowersPerChunk", 1, -1, Integer.MAX_VALUE);
+
+        PLUGIN_BOX_CAPACITY = builder
+                .comment("插件盒的基础能量容量，单位 FE。电容插件按倍率放大这个值\nBase energy capacity of the Plugin Box in FE. Capacitor plugins multiply this value.")
+                .translation("appraisal.configuration.pluginBoxCapacity")
+                .defineInRange("pluginBoxCapacity", 100_000, 1_000, 10_000_000);
+
+        PLUGIN_BOX_TRANSFER = builder
+                .comment("插件盒的基础能量传输速度，单位 FE/t。电容插件按倍率放大这个值\nBase energy transfer rate of the Plugin Box in FE/t. Capacitor plugins multiply this value.")
+                .translation("appraisal.configuration.pluginBoxTransfer")
+                .defineInRange("pluginBoxTransfer", 256, 10, 1_000_000);
 
         DECAY_GENERATOR_CAPACITY = builder
                 .comment("衰变发电机的基础能量容量，单位 FE。电容插件按倍率放大这个值\nBase energy capacity of the Decay Generator in FE. Capacitor plugins multiply this value.")

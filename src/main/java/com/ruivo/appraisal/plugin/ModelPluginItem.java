@@ -4,6 +4,8 @@ import com.ruivo.appraisal.training.TrainingResults;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FastColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -42,11 +44,15 @@ public class ModelPluginItem extends PluginItem {
                         String.format(Locale.ROOT, "%.2f", modelStrength))
                 .withStyle(ChatFormatting.GRAY));
 
-        Map<ResourceLocation, Map<ResourceLocation, Double>> results = TrainingResults.read(stack);
-        boolean suppress = TrainingResults.isSuppressing(stack);
-        if (!results.isEmpty() || suppress) {
+        var model = TrainingResults.model(stack);
+        var results = model.entries();
+        boolean suppress = model.suppress();
+        if (!results.isEmpty() || suppress || model.infinite()) {
             tooltip.add(Component.translatable("tooltip.appraisal.model_plugin.training")
                     .withStyle(ChatFormatting.GOLD));
+        }
+        if (model.infinite()) {
+            tooltip.add(infiniteLabel());
         }
         if (suppress) {
             tooltip.add(Component.translatable("tooltip.appraisal.model_plugin.suppress")
@@ -71,6 +77,19 @@ public class ModelPluginItem extends PluginItem {
                 shown++;
             }
         }
+    }
+
+    private static Component infiniteLabel() {
+        String label = Component.translatable("tooltip.appraisal.model_plugin.infinite").getString();
+        int steps = Math.max(1, label.codePointCount(0, label.length()) - 1);
+        MutableComponent result = Component.empty();
+        for (int start = 0, index = 0; start < label.length(); index++) {
+            int end = label.offsetByCodePoints(start, 1);
+            int rgb = FastColor.ARGB32.lerp((float) index / steps, 0xFF78C8, 0x64D8FF);
+            result.append(Component.literal(label.substring(start, end)).withColor(rgb));
+            start = end;
+        }
+        return result;
     }
 
     private static String percent(double value) {

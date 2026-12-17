@@ -4,6 +4,8 @@
     "appraisal:neutron_guide_tower",
     "appraisal:decay_generator",
     "appraisal:model_trainer",
-    "appraisal:lava_generator"
+    "appraisal:lava_generator",
+    "appraisal:plugin_box",
+    "appraisal:plugin_sharing_tower"
   ]
 }

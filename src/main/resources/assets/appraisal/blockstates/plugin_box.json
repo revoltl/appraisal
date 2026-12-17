@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "appraisal:block/plugin_box",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "appraisal:block/plugin_box",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "appraisal:block/plugin_box"
+    },
+    "facing=west": {
+      "model": "appraisal:block/plugin_box",
+      "y": 90
+    }
+  }
+}

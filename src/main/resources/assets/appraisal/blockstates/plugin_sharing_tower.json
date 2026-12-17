@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "appraisal:block/plugin_sharing_tower",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "appraisal:block/plugin_sharing_tower",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "appraisal:block/plugin_sharing_tower"
+    },
+    "facing=west": {
+      "model": "appraisal:block/plugin_sharing_tower",
+      "y": 90
+    }
+  }
+}

@@ -5,6 +5,7 @@ package com.ruivo.appraisal.plugin;
  */
 public record PluginStats(
         double appraisalLevel,
+        int parallelThreads,
         double appraisalSpeed,
         double productChance,
         double blockConsumption,
@@ -14,18 +15,21 @@ public record PluginStats(
         double generatorEfficiency,
         double coolantConsumption,
         boolean voidEnabled,
+        boolean experienceLearning,
+        boolean infinitePossibility,
         double solarGeneration,
         double stackMultiplier
 ) {
 
     public static final PluginStats EMPTY = new PluginStats(
-            0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, false, 0.0D, 1.0D);
+            0.0D, 0, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, false, false, false, 0.0D, 1.0D);
 
     /**
      * 把若干插件参数加算成一台机器的合计。纯 Java，便于单元测试。
      */
     public static PluginStats combine(Iterable<PluginSpec> specs) {
         double level = 0.0D;
+        int threads = 0;
         double speed = 0.0D;
         double chance = 0.0D;
         double block = 0.0D;
@@ -35,11 +39,14 @@ public record PluginStats(
         double generatorEfficiency = 0.0D;
         double coolant = 0.0D;
         boolean voidEnabled = false;
+        boolean experienceLearning = false;
+        boolean infinitePossibility = false;
         double solar = 0.0D;
         double stackMultiplier = 1.0D;
 
         for (PluginSpec spec : specs) {
             level += spec.get(PluginStat.APPRAISAL_LEVEL);
+            threads += (int) Math.round(spec.get(PluginStat.PARALLEL_THREADS));
             speed += spec.get(PluginStat.APPRAISAL_SPEED);
             chance += spec.get(PluginStat.PRODUCT_CHANCE);
             block += spec.get(PluginStat.BLOCK_CONSUMPTION);
@@ -49,6 +56,8 @@ public record PluginStats(
             generatorEfficiency += spec.get(PluginStat.GENERATOR_EFFICIENCY);
             coolant += spec.get(PluginStat.COOLANT_CONSUMPTION);
             voidEnabled |= spec.get(PluginStat.VOID) > 0.0D;
+            experienceLearning |= spec.get(PluginStat.EXPERIENCE_LEARNING) > 0.0D;
+            infinitePossibility |= spec.get(PluginStat.INFINITE_POSSIBILITY) > 0.0D;
             solar += spec.get(PluginStat.SOLAR_GENERATION);
             double stack = spec.get(PluginStat.STACK_SIZE);
             if (stack > 0.0D) {
@@ -56,8 +65,8 @@ public record PluginStats(
             }
         }
 
-        return new PluginStats(level, speed, chance, block, energy, capacity, transfer,
-                generatorEfficiency, coolant, voidEnabled, solar, stackMultiplier);
+        return new PluginStats(level, threads, speed, chance, block, energy, capacity, transfer,
+                generatorEfficiency, coolant, voidEnabled, experienceLearning, infinitePossibility, solar, stackMultiplier);
     }
 
     public int levelBonus() {
@@ -94,7 +103,7 @@ public record PluginStats(
         return Math.max(0.0D, 1.0D + transfer);
     }
 
-    /** 发电机产能倍率。只被衰变发电机读取。 */
+    /** 发电机和光伏插件共用的产能倍率。 */
     public double generatorEfficiencyMultiplier() {
         return Math.max(0.0D, 1.0D + generatorEfficiency);
     }
@@ -106,6 +115,7 @@ public record PluginStats(
 
     public boolean hasAny() {
         return appraisalLevel != 0.0D
+                || parallelThreads != 0
                 || appraisalSpeed != 0.0D
                 || productChance != 0.0D
                 || blockConsumption != 0.0D
@@ -116,7 +126,9 @@ public record PluginStats(
                 || coolantConsumption != 0.0D
                 || solarGeneration != 0.0D
                 || stackMultiplier != 1.0D
-                || voidEnabled;
+                || voidEnabled
+                || experienceLearning
+                || infinitePossibility;
     }
 
     private static double clamp01(double value) {

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.ruivo'
-version = "0.1.5"
+version = "0.1.6"
 
 base {
     archivesName = 'appraisal-1.21.1'
@@ -44,6 +44,12 @@ repositories {
         }
     }
     mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven { url = uri('https://maven.theillusivec4.top/') }
+        }
+        filter { includeGroup 'top.theillusivec4.curios' }
+    }
 }
 
 neoForge {
@@ -80,6 +86,12 @@ dependencies {
     compileOnly files('libs/ftb-ultimine-neoforge-2101.1.15.jar')
     compileOnly files('libs/architectury-13.0.11-neoforge.jar')
     compileOnly files('libs/jei-1.21.1-neoforge-19.57.0.451.jar')
+    def localCurios = file('libs/\u53c2\u8003\u6a21\u7ec4/curios-neoforge-9.5.1+1.21.1.jar')
+    if (localCurios.isFile()) {
+        compileOnly files(localCurios)
+    } else {
+        compileOnly('top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api') { transitive = false }
+    }
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'

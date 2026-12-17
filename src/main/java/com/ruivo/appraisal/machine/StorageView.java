@@ -29,7 +29,7 @@ public final class StorageView {
         if (item == null) {
             return 0;
         }
-        return machine.getStorage().getOrDefault(item, 0);
+        return machine.storedCount(item);
     }
 
     public ItemStack stackAt(int index) {
@@ -38,7 +38,7 @@ public final class StorageView {
             return ItemStack.EMPTY;
         }
         ItemStack stack = new ItemStack(item);
-        stack.setCount(machine.getStorage().getOrDefault(item, 0));
+        stack.setCount(machine.storedCount(item));
         return stack;
     }
 }

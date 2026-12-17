@@ -58,7 +58,7 @@ public class StorageHandler implements IItemHandlerModifiable {
             return ItemStack.EMPTY;
         }
         Item item = keys.get(index);
-        int stored = machine.getStorage().getOrDefault(item, 0);
+        int stored = machine.storedCount(item);
         int taken = Math.min(stored, amount);
         if (taken <= 0) {
             return ItemStack.EMPTY;

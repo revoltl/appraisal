@@ -1,6 +1,5 @@
 package com.ruivo.appraisal.machine;
 
-import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginStats;
 import net.minecraft.world.item.ItemStack;
@@ -45,13 +44,13 @@ public class GeneratorPluginInventory extends ItemStackHandler {
         changed.accept(slot);
     }
 
-    public PluginStats pluginStats() {
+    public PluginStats pluginStats(SharingMachine machine) {
         if (cachedStats == null) {
             List<ItemStack> stacks = new ArrayList<>(PLUGIN_COUNT);
             for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
                 stacks.add(getStackInSlot(index));
             }
-            cachedStats = PluginAggregator.aggregate(stacks);
+            cachedStats = machine.aggregatePlugins(stacks);
         }
         return cachedStats;
     }

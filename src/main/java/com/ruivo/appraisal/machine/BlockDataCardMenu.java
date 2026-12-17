@@ -4,7 +4,7 @@ import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.registry.ModMenus;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -23,19 +23,20 @@ import java.util.List;
 public class BlockDataCardMenu extends AbstractContainerMenu {
 
     private final Inventory playerInventory;
+    private final InteractionHand hand;
     private final ItemStack cardStack;
     private final ItemStackHandler handler;
     private boolean loading;
 
     public BlockDataCardMenu(int containerId, Inventory inventory, FriendlyByteBuf buffer) {
-        this(containerId, inventory,
-                ItemStack.OPTIONAL_STREAM_CODEC.decode((RegistryFriendlyByteBuf) buffer));
+        this(containerId, inventory, buffer.readEnum(InteractionHand.class));
     }
 
-    public BlockDataCardMenu(int containerId, Inventory inventory, ItemStack cardStack) {
+    public BlockDataCardMenu(int containerId, Inventory inventory, InteractionHand hand) {
         super(ModMenus.BLOCK_DATA_CARD.get(), containerId);
         this.playerInventory = inventory;
-        this.cardStack = cardStack;
+        this.hand = hand;
+        this.cardStack = inventory.player.getItemInHand(hand);
         this.handler = new ItemStackHandler(BlockDataCardItem.SLOTS) {
             @Override
             protected void onContentsChanged(int slot) {
@@ -80,12 +81,15 @@ public class BlockDataCardMenu extends AbstractContainerMenu {
     }
 
     private void saveContents() {
+        if (playerInventory.player.level().isClientSide || !stillValid(playerInventory.player)) {
+            return;
+        }
         List<ItemStack> items = new ArrayList<>();
         for (int index = 0; index < handler.getSlots(); index++) {
             items.add(handler.getStackInSlot(index).copy());
         }
         cardStack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
-        playerInventory.player.getInventory().setChanged();
+        playerInventory.setChanged();
     }
 
     @Override
@@ -110,12 +114,16 @@ public class BlockDataCardMenu extends AbstractContainerMenu {
         } else {
             slot.setChanged();
         }
+        // Shift 合并可能只修改已有堆叠的数量，拿起卡之前就要写回。
+        saveContents();
         return copy;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        // 比较原堆叠的身份，换成内容相同的另一张卡也要关闭。
+        return player == playerInventory.player && cardStack.getItem() instanceof BlockDataCardItem
+                && player.getItemInHand(hand) == cardStack;
     }
 
     @Override

@@ -36,6 +36,13 @@ public final class ModTags {
                 Registries.ITEM,
                 ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "model_training_plugins"));
 
+        public static final TagKey<Item> SHARING_BLACKLIST = TagKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("appraisal", "sharing_blacklist"));
+        public static final TagKey<Item> INFINITE_BLACKLIST = TagKey.create(
+                Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "infinite_blacklist"));
+
         private Items() {
         }
     }

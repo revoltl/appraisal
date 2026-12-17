@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HGH",
+    "GBG",
+    "HGH"
+  ],
+  "key": {
+    "H": { "item": "minecraft:honeycomb" },
+    "G": { "item": "minecraft:glow_ink_sac" },
+    "B": { "item": "appraisal:blank_plugin" }
+  },
+  "result": {
+    "id": "appraisal:parallel_plugin",
+    "count": 1
+  }
+}

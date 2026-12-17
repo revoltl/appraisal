@@ -2,12 +2,10 @@ package com.ruivo.appraisal.client;
 
 import com.ruivo.appraisal.machine.ToolPluginMenu;
 import com.ruivo.appraisal.plugin.PluginItem;
-import com.ruivo.appraisal.plugin.PluginStat;
+import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.plugin.PluginTooltip;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -18,20 +16,14 @@ import java.util.Set;
 /**
  * 工具插件配置面板，复用鉴定机的插件页背景。
  */
-public class ToolPluginScreen extends AbstractContainerScreen<ToolPluginMenu> {
+public class ToolPluginScreen extends AppraisalContainerScreen<ToolPluginMenu> {
 
-    private static final ResourceLocation TEX =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
-
-    private static final Set<PluginStat> TOOL_STATS = Set.of(
-            PluginStat.APPRAISAL_LEVEL,
-            PluginStat.ENERGY_CONSUMPTION,
-            PluginStat.CAPACITY,
-            PluginStat.GENERATOR_EFFICIENCY,
-            PluginStat.SOLAR_GENERATION);
+    private final PluginStatPanel pluginPanel;
 
     public ToolPluginScreen(ToolPluginMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        pluginPanel = new PluginStatPanel(inventory.player.getMainHandItem().getItem() instanceof PluginConfigurableTool tool
+                ? tool.supportedPluginStats() : Set.of());
     }
 
     @Override
@@ -43,8 +35,13 @@ public class ToolPluginScreen extends AbstractContainerScreen<ToolPluginMenu> {
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEX, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
-        PluginStatPanel.render(graphics, font, menu.getPluginStats(), TOOL_STATS, leftPos, topPos);
+        pluginPanel.render(graphics, font, menu.getPluginStats(), leftPos, topPos);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return pluginPanel.scroll(mouseX - leftPos, mouseY - topPos, scrollY)
+                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

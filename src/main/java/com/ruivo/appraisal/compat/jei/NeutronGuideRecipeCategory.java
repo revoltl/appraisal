@@ -28,7 +28,7 @@ import java.util.Locale;
 public final class NeutronGuideRecipeCategory implements IRecipeCategory<NeutronGuideRecipe> {
 
     public static final RecipeType<NeutronGuideRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "04_neutron_guide"),
+            ResourceLocation.fromNamespaceAndPath("appraisal", "05_neutron_guide"),
             NeutronGuideRecipe.class);
 
     private static final int WIDTH = 160;

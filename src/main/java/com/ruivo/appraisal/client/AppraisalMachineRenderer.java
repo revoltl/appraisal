@@ -31,8 +31,10 @@ public class AppraisalMachineRenderer implements BlockEntityRenderer<AppraisalMa
     @Override
     public void render(AppraisalMachineBlockEntity blockEntity, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        ItemStack stack = blockEntity.getInventory()
-                .getStackInSlot(AppraisalMachineBlockEntity.INPUT_SLOT);
+        ItemStack stack = ItemStack.EMPTY;
+        for (int i = 0; i < AppraisalMachineBlockEntity.MAX_THREADS && stack.isEmpty(); i++) {
+            stack = blockEntity.getInventory().getStackInSlot(AppraisalMachineBlockEntity.inputSlot(i));
+        }
         if (stack.isEmpty()) {
             return;
         }

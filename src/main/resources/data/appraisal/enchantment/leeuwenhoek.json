@@ -2,8 +2,8 @@
   "description": {
     "translate": "enchantment.appraisal.leeuwenhoek"
   },
-  "supported_items": "#appraisal:enchantable/magnifying_glass",
-  "primary_items": "#appraisal:enchantable/magnifying_glass",
+  "supported_items": "#appraisal:enchantable/leeuwenhoek",
+  "primary_items": "#appraisal:enchantable/leeuwenhoek",
   "weight": 1,
   "max_level": 1,
   "min_cost": {
@@ -17,7 +17,8 @@
   "anvil_cost": 8,
   "slots": [
     "mainhand",
-    "offhand"
+    "offhand",
+    "head"
   ],
   "effects": {}
 }

@@ -1,7 +1,8 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "appraisal:item/level_plugin",
-    "layer1": "appraisal:item/statistics_frame"
+    "layer0": "appraisal:item/plugin_base",
+    "layer1": "appraisal:item/level_screen",
+    "layer2": "appraisal:item/statistics_frame"
   }
 }

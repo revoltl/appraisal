@@ -2,6 +2,7 @@ package com.ruivo.appraisal.registry;
 
 import com.mojang.serialization.Codec;
 import com.ruivo.appraisal.AppraisalMod;
+import com.ruivo.appraisal.training.TrainingResults;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -39,6 +40,12 @@ public final class ModDataComponents {
             DATA_COMPONENTS.register("scanner_capacity_multiplier", () -> DataComponentType.<Double>builder()
                     .persistent(Codec.DOUBLE)
                     .networkSynchronized(ByteBufCodecs.DOUBLE)
+                    .build());
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<TrainingResults.Model>> TRAINING =
+            DATA_COMPONENTS.register("training", () -> DataComponentType.<TrainingResults.Model>builder()
+                    .persistent(TrainingResults.Model.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(TrainingResults.Model.CODEC))
                     .build());
 
     private ModDataComponents() {

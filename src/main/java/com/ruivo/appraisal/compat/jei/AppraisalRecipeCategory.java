@@ -10,7 +10,8 @@ import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
@@ -32,13 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 鉴定配方的 JEI 页面。
- *
- * <p>上方一个输入槽显示待鉴定方块，下方三行九列显示产物，鼠标悬停时同时给出直接鉴定
- * 的归一化概率与进阶鉴定的原始概率。产物超过二十七种时只显示前二十七种，并在页面底部
- * 提示剩余数量。</p>
- */
+/** 鉴定配方的产物使用 JEI 原生滚动网格，等级框绑定到各自的槽位。 */
 public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalRecipe> {
 
     public static final RecipeType<AppraisalRecipe> TYPE = new RecipeType<>(
@@ -52,10 +47,8 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
     private static final int INFO_Y = 8;
     private static final int OUTPUT_X = 7;
     private static final int OUTPUT_Y = 58;
-    private static final int COLUMNS = 9;
+    private static final int COLUMNS = 8;
     private static final int ROWS = 4;
-    private static final int SLOT = 18;
-    private static final int CAPACITY = COLUMNS * ROWS;
 
     private static final ResourceLocation LEVEL_FRAME =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/level_frame.png");
@@ -99,53 +92,30 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
         }
 
         double total = recipe.totalWeight();
-        List<AppraisalOutput> outputs = recipe.outputs();
-        int fixed = Math.min(outputs.size(), CAPACITY - 1);
-        for (int index = 0; index < fixed; index++) {
-            AppraisalOutput output = outputs.get(index);
-            int x = OUTPUT_X + (index % COLUMNS) * SLOT;
-            int y = OUTPUT_Y + (index / COLUMNS) * SLOT;
-            builder.addOutputSlot(x, y)
+        for (AppraisalOutput output : recipe.outputs()) {
+            builder.addOutputSlot()
+                    .setStandardSlotBackground()
+                    .setOverlay(new LevelFrame(output.minLevel()), 0, 0)
                     .addItemStack(new ItemStack(output.result().item().value()))
                     .addRichTooltipCallback((slotView, tooltip) ->
                             appendOutputTooltip(tooltip, recipe, output, total));
         }
+    }
 
-        if (outputs.size() > CAPACITY - 1) {
-            int overflowStart = CAPACITY - 1;
-            int x = OUTPUT_X + (overflowStart % COLUMNS) * SLOT;
-            int y = OUTPUT_Y + (overflowStart / COLUMNS) * SLOT;
-            List<ItemStack> overflow = new ArrayList<>();
-            for (int index = overflowStart; index < outputs.size(); index++) {
-                overflow.add(new ItemStack(outputs.get(index).result().item().value()));
-            }
-            builder.addOutputSlot(x, y)
-                    .addItemStacks(overflow)
-                    .addRichTooltipCallback((slotView, tooltip) ->
-                            slotView.getDisplayedItemStack().ifPresent(stack -> {
-                                AppraisalOutput current = findOutput(outputs, stack.getItem());
-                                if (current != null) {
-                                    appendOutputTooltip(tooltip, recipe, current, total);
-                                }
-                            }));
-        }
+    @Override
+    public void createRecipeExtras(IRecipeExtrasBuilder builder, AppraisalRecipe recipe, IFocusGroup focuses) {
+        var slots = builder.getRecipeSlots().getSlots(RecipeIngredientRole.OUTPUT);
+        builder.addScrollGridWidget(slots, COLUMNS, ROWS).setPosition(OUTPUT_X, OUTPUT_Y);
     }
 
     @Override
     public void draw(AppraisalRecipe recipe, IRecipeSlotsView slotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
         JeiSlotBackground.draw(graphics, INPUT_X, INPUT_Y);
-        int shown = Math.min(recipe.outputs().size(), CAPACITY);
-        for (int index = 0; index < shown; index++) {
-            int x = OUTPUT_X + (index % COLUMNS) * SLOT;
-            int y = OUTPUT_Y + (index / COLUMNS) * SLOT;
-            JeiSlotBackground.draw(graphics, x, y);
-        }
-        // 抬高 z 层级，保证等级框画在物品图标之上，同时不影响槽位的鼠标交互。
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, 300.0F);
 
-        drawLevelFrames(graphics, recipe, slotsView);
+        drawFrame(graphics, INPUT_X, INPUT_Y, recipe.minLevel());
 
         Font font = Minecraft.getInstance().font;
         int color = 0x404040;
@@ -163,15 +133,6 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
                 INFO_X, INFO_Y + 33, color, false);
 
         graphics.pose().popPose();
-    }
-
-    private static AppraisalOutput findOutput(List<AppraisalOutput> outputs, Item item) {
-        for (AppraisalOutput output : outputs) {
-            if (output.result().item().value() == item) {
-                return output;
-            }
-        }
-        return null;
     }
 
     private static void appendOutputTooltip(ITooltipBuilder tooltip, AppraisalRecipe recipe,
@@ -193,40 +154,17 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
         }
     }
 
-    private void drawLevelFrames(GuiGraphics graphics, AppraisalRecipe recipe,
-                                 IRecipeSlotsView slotsView) {
-        long ticks = Minecraft.getInstance().level != null
-                ? Minecraft.getInstance().level.getGameTime()
-                : 0L;
-        int frame = (int) (ticks % LEVEL_FRAMES);
-
-        drawFrame(graphics, INPUT_X, INPUT_Y, frame, recipe.minLevel());
-
-        int shown = Math.min(recipe.outputs().size(), CAPACITY - 1);
-        for (int index = 0; index < shown; index++) {
-            int x = OUTPUT_X + (index % COLUMNS) * SLOT;
-            int y = OUTPUT_Y + (index / COLUMNS) * SLOT;
-            drawFrame(graphics, x, y, frame, recipe.outputs().get(index).minLevel());
-        }
-
-        if (recipe.outputs().size() > CAPACITY - 1) {
-            List<IRecipeSlotView> slotViews = slotsView.getSlotViews();
-            if (slotViews.isEmpty()) {
-                return;
-            }
-            IRecipeSlotView rotating = slotViews.get(slotViews.size() - 1);
-            rotating.getDisplayedItemStack().ifPresent(stack -> {
-                AppraisalOutput output = findOutput(recipe.outputs(), stack.getItem());
-                if (output != null) {
-                    int x = OUTPUT_X + ((CAPACITY - 1) % COLUMNS) * SLOT;
-                    int y = OUTPUT_Y + ((CAPACITY - 1) / COLUMNS) * SLOT;
-                    drawFrame(graphics, x, y, frame, output.minLevel());
-                }
-            });
+    private record LevelFrame(int level) implements IDrawable {
+        @Override public int getWidth() { return 16; }
+        @Override public int getHeight() { return 16; }
+        @Override public void draw(GuiGraphics graphics, int x, int y) {
+            drawFrame(graphics, x, y, level);
         }
     }
 
-    private void drawFrame(GuiGraphics graphics, int x, int y, int frame, int level) {
+    private static void drawFrame(GuiGraphics graphics, int x, int y, int level) {
+        var world = Minecraft.getInstance().level;
+        int frame = world == null ? 0 : (int) (world.getGameTime() % LEVEL_FRAMES);
         int color = LevelPalette.color(level);
         float red = LevelPalette.red(color);
         float green = LevelPalette.green(color);
@@ -247,7 +185,8 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
         return String.format(Locale.ROOT, "%.1f", value);
     }
 
-    private static List<ItemStack> inputStacks(BlockSelector selector) {        List<ItemStack> stacks = new ArrayList<>();
+    private static List<ItemStack> inputStacks(BlockSelector selector) {
+        List<ItemStack> stacks = new ArrayList<>();
         if (selector.block() != null) {
             Item item = selector.block().asItem();
             if (item != Items.AIR) {

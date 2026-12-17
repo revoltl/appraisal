@@ -6,12 +6,13 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * 插件页的展示数据。第一个记录铺开所有插件，后续记录每台机器一页，列出它能读取的参数。
+ * 插件、机器参数与工具参数共用的 JEI 页面数据。
  */
-public record PluginJeiRecipe(List<ItemStack> plugins, ItemStack machine, List<Component> stats) {
+public record PluginJeiRecipe(List<ItemStack> plugins, ItemStack machine,
+                              List<Component> left, List<Component> right) {
 
     public PluginJeiRecipe(List<ItemStack> plugins) {
-        this(plugins, ItemStack.EMPTY, List.of());
+        this(plugins, ItemStack.EMPTY, List.of(), List.of());
     }
 
     public boolean machinePage() {

@@ -5,6 +5,7 @@ import com.ruivo.appraisal.machine.AppraisalMachineBlock;
 import com.ruivo.appraisal.machine.DecayGeneratorBlock;
 import com.ruivo.appraisal.machine.LavaGeneratorBlock;
 import com.ruivo.appraisal.machine.ModelTrainerBlock;
+import com.ruivo.appraisal.machine.PluginBoxBlock;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -20,6 +21,15 @@ public final class ModBlocks {
     public static final DeferredBlock<AppraisalMachineBlock> APPRAISAL_MACHINE = BLOCKS.register(
             "appraisal_machine",
             () -> new AppraisalMachineBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.5F)
+                    .noOcclusion()
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)));
+
+    public static final DeferredBlock<ModelTrainerBlock> MODEL_TRAINER = BLOCKS.register(
+            "model_trainer",
+            () -> new ModelTrainerBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(3.5F)
                     .noOcclusion()
@@ -44,15 +54,6 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)));
 
-    public static final DeferredBlock<ModelTrainerBlock> MODEL_TRAINER = BLOCKS.register(
-            "model_trainer",
-            () -> new ModelTrainerBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(3.5F)
-                    .noOcclusion()
-                    .requiresCorrectToolForDrops()
-                    .sound(SoundType.METAL)));
-
     public static final DeferredBlock<LavaGeneratorBlock> LAVA_GENERATOR = BLOCKS.register(
             "lava_generator",
             () -> new LavaGeneratorBlock(BlockBehaviour.Properties.of()
@@ -62,6 +63,21 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> state.getValue(LavaGeneratorBlock.LIT) ? 13 : 0)
                     .sound(SoundType.METAL)));
+
+    public static final DeferredBlock<PluginBoxBlock> PLUGIN_BOX = BLOCKS.register(
+            "plugin_box",
+            () -> new PluginBoxBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(3.5F)
+                    .noOcclusion()
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)));
+
+    public static final DeferredBlock<com.ruivo.appraisal.machine.SharingTowerBlock> SHARING_TOWER = BLOCKS.register(
+            "plugin_sharing_tower",
+            () -> new com.ruivo.appraisal.machine.SharingTowerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(3.5F).noOcclusion().requiresCorrectToolForDrops()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).sound(SoundType.METAL)));
 
     private ModBlocks() {
     }

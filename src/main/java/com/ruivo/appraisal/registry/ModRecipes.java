@@ -1,6 +1,8 @@
 package com.ruivo.appraisal.registry;
 
 import com.ruivo.appraisal.AppraisalMod;
+import com.ruivo.appraisal.recipe.AmethystMagnifyingGlassRecipe;
+import com.ruivo.appraisal.recipe.BlackHoleOrbRecipe;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.recipe.AppraisalRecipeSerializer;
 import com.ruivo.appraisal.recipe.CoolantRecipe;
@@ -51,6 +53,13 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, CoolantRecipeSerializer> COOLANT_SERIALIZER =
             SERIALIZERS.register("coolant", CoolantRecipeSerializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, AmethystMagnifyingGlassRecipe.Serializer>
+            AMETHYST_MAGNIFYING_GLASS_SERIALIZER = SERIALIZERS.register("amethyst_magnifying_glass",
+                    AmethystMagnifyingGlassRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, BlackHoleOrbRecipe.Serializer>
+            BLACK_HOLE_ORB_SERIALIZER = SERIALIZERS.register("black_hole_orb", BlackHoleOrbRecipe.Serializer::new);
 
     private ModRecipes() {
     }

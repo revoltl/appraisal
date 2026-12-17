@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["INI", " L "],
+  "key": {
+    "L": { "item": "minecraft:lead" },
+    "I": { "item": "appraisal:insight_orb" },
+    "N": { "item": "minecraft:netherite_ingot" }
+  },
+  "result": { "id": "appraisal:appraiser_goggles" }
+}

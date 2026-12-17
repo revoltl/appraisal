@@ -2,41 +2,26 @@ package com.ruivo.appraisal.client;
 
 import com.ruivo.appraisal.machine.ModelTrainerBlockEntity;
 import com.ruivo.appraisal.machine.ModelTrainerMenu;
-import com.ruivo.appraisal.plugin.PluginStat;
-import com.ruivo.appraisal.plugin.PluginStats;
-import com.ruivo.appraisal.plugin.PluginTooltip;
+import com.ruivo.appraisal.plugin.MachinePluginStats;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * 模型训练机界面。主页面放四个功能槽和开始按钮，插件页沿用鉴定机的九宫格布局。
  */
-public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu> {
+public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMenu> {
 
     private static final ResourceLocation TEX_MAIN =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/model_trainer_main.png");
-    private static final ResourceLocation TEX_PLUGIN =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
     private static final ResourceLocation PROGRESS_BACK =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_progress_back.png");
     private static final ResourceLocation PROGRESS_FULL =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_progress_full.png");
-    private static final ResourceLocation START_BUTTON =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_start_button.png");
-    private static final ResourceLocation ENERGY_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/energy_back.png");
-    private static final ResourceLocation ENERGY_FULL =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/energy_full.png");
-    private static final ResourceLocation COOLANT_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/coolant_back.png");
-    private static final ResourceLocation COOLANT_FULL =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/coolant_full.png");
     private static final ResourceLocation BUTTON_BASE_9 =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_9.png");
     private static final ResourceLocation BUTTON_ICON_PLUGIN =
@@ -44,11 +29,6 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     private static final ResourceLocation BUTTON_ICON_BACK =
             ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_back_icon.png");
 
-    private static final int ENERGY_X = 7;
-    private static final int COOLANT_X = 20;
-    private static final int BAR_Y = 14;
-    private static final int BAR_WIDTH = 11;
-    private static final int BAR_HEIGHT = 58;
     private static final int PROGRESS_X = 62;
     private static final int PROGRESS_Y = 64;
     private static final int PROGRESS_WIDTH = 54;
@@ -64,16 +44,34 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
         super(menu, inventory, title);
     }
 
+    private final SharingPanel sharing = new SharingPanel();
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (menu.learningPage()) {
+            graphics.drawString(font, LearningPanel.text("title"), titleLabelX, titleLabelY, 0x404040, false);
+            graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        } else if (!menu.sharingPage()) super.renderLabels(graphics, mouseX, mouseY);
+        else {
+            sharing.label(graphics, font, menu);
+            graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        }
+    }
+
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int left = leftPos;
         int top = topPos;
+        if (menu.learningPage()) {
+            LearningPanel.draw(graphics, font, menu, left, top, mouseX, mouseY);
+            drawIconButton(graphics, left + 159, top + 4, 9, 9, BUTTON_BASE_9, BUTTON_ICON_BACK, mouseX, mouseY);
+            return;
+        }
 
-        if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN) {
-            graphics.blit(TEX_PLUGIN, left, top, 0, 0, imageWidth, imageHeight, 256, 256);
+        if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN || menu.sharingPage()) {
+            pluginPanel.render(graphics, font, menu.getPluginStats(), left, top);
             drawIconButton(graphics, left + PLUGIN_X, top + PLUGIN_Y, 9, 9,
                     BUTTON_BASE_9, BUTTON_ICON_BACK, mouseX, mouseY);
-            renderPluginStats(graphics, left, top);
             return;
         }
 
@@ -87,25 +85,8 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     }
 
     private void renderBars(GuiGraphics graphics, int left, int top) {
-        graphics.blit(ENERGY_BACK, left + ENERGY_X, top + BAR_Y, 0, 0,
-                BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
-        int energy = menu.getData(ModelTrainerMenu.DATA_ENERGY);
-        int energyMax = Math.max(1, menu.getData(ModelTrainerMenu.DATA_ENERGY_MAX));
-        int energyHeight = BAR_HEIGHT * energy / energyMax;
-        if (energyHeight > 0) {
-            graphics.blit(ENERGY_FULL, left + ENERGY_X, top + BAR_Y + BAR_HEIGHT - energyHeight,
-                    0, BAR_HEIGHT - energyHeight, BAR_WIDTH, energyHeight, BAR_WIDTH, BAR_HEIGHT);
-        }
-
-        graphics.blit(COOLANT_BACK, left + COOLANT_X, top + BAR_Y, 0, 0,
-                BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
-        int coolant = menu.getData(ModelTrainerMenu.DATA_COOLANT);
-        if (coolant > 0) {
-            int coolantMax = Math.max(1, menu.getData(ModelTrainerMenu.DATA_COOLANT_MAX));
-            int coolantHeight = BAR_HEIGHT * coolant / coolantMax;
-            graphics.blit(COOLANT_FULL, left + COOLANT_X, top + BAR_Y + BAR_HEIGHT - coolantHeight,
-                    0, BAR_HEIGHT - coolantHeight, BAR_WIDTH, coolantHeight, BAR_WIDTH, BAR_HEIGHT);
-        }
+        MachineGauges.render(graphics, left, top, menu.getData(ModelTrainerMenu.DATA_ENERGY),
+                menu.getData(ModelTrainerMenu.DATA_ENERGY_MAX), coolant(), menu.getData(ModelTrainerMenu.DATA_COOLANT_MAX));
     }
 
     private void renderLevel(GuiGraphics graphics, int left, int top) {
@@ -176,24 +157,13 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     }
 
     private void renderStartButton(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
-        graphics.blit(START_BUTTON, left + START_X, top + START_Y, 0, 0,
-                START_WIDTH, START_HEIGHT, START_WIDTH, START_HEIGHT);
         boolean training = menu.getData(ModelTrainerMenu.DATA_TRAINING) != 0;
         boolean enabled = menu.getData(ModelTrainerMenu.DATA_CAN_START) != 0;
-        if (!enabled) {
-            graphics.fill(left + START_X, top + START_Y,
-                    left + START_X + START_WIDTH, top + START_Y + START_HEIGHT, 0x66000000);
-        }
         Component label = Component.translatable(training
                 ? "gui.appraisal.model_trainer.stop"
                 : "gui.appraisal.model_trainer.start");
-        graphics.drawString(font, label,
-                left + START_X + START_WIDTH / 2 - font.width(label) / 2,
-                top + START_Y + 5, enabled ? 0x404040 : 0xFFFFFF, false);
-        if (inside(mouseX, mouseY, left + START_X, top + START_Y, START_WIDTH, START_HEIGHT)) {
-            graphics.fill(left + START_X, top + START_Y,
-                    left + START_X + START_WIDTH, top + START_Y + START_HEIGHT, 0x30FFFFFF);
-        }
+        MachineGui.textButton(graphics, font, left + START_X, top + START_Y, START_WIDTH, START_HEIGHT,
+                label, enabled, mouseX, mouseY);
     }
 
     private void drawIconButton(GuiGraphics graphics, int x, int y, int width, int height,
@@ -207,112 +177,23 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
         }
     }
 
-    private void renderPluginStats(GuiGraphics graphics, int left, int top) {
-        PluginStats stats = menu.getPluginStats();
-        int leftAnchor = left + 60;
-        int rightX = left + 118;
-        int leftY = top + 16;
-        int rightY = top + 16;
-        if (!stats.hasAny()) {
-            graphics.drawString(font, Component.translatable("gui.appraisal.plugin.none"),
-                    rightX, rightY, 0x808080, false);
-            return;
+    private final PluginStatPanel pluginPanel = new PluginStatPanel(MachinePluginStats.MODEL_TRAINER);
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if ((menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN || menu.sharingPage())
+                && pluginPanel.scroll(mouseX - leftPos, mouseY - topPos, scrollY)) {
+            return true;
         }
-
-        for (PluginStat stat : PluginStat.values()) {
-            String value = statValue(stats, stat);
-            if (value == null) {
-                continue;
-            }
-            boolean leftGroup = stat.group() == PluginStat.Group.LEFT;
-            Component line = Component.translatable("gui.appraisal.plugin.stat.line",
-                    Component.translatable(stat.labelKey()), value);
-            int x = leftGroup ? leftAnchor - font.width(line) : rightX;
-            int y = leftGroup ? leftY : rightY;
-            graphics.drawString(font, line, x, y, statColor(stats, stat), false);
-            if (leftGroup) {
-                leftY += 9;
-            } else {
-                rightY += 9;
-            }
-        }
-    }
-
-    private static String statValue(PluginStats stats, PluginStat stat) {
-        return switch (stat) {
-            case APPRAISAL_LEVEL -> stats.levelBonus() == 0
-                    ? null
-                    : String.format(Locale.ROOT, "%+d", stats.levelBonus());
-            case APPRAISAL_SPEED -> stats.appraisalSpeed() == 0.0D
-                    ? null
-                    : percent(stats.appraisalSpeed(), true);
-            case PRODUCT_CHANCE -> stats.productChance() == 0.0D
-                    ? null
-                    : percent(stats.productChance(), true);
-            case BLOCK_CONSUMPTION -> stats.blockConsumption() == 0.0D
-                    ? null
-                    : percent(stats.blockConsumeChance(), false);
-            case ENERGY_CONSUMPTION -> stats.energyConsumption() == 0.0D
-                    ? null
-                    : percent(stats.energyConsumption(), true);
-            case CAPACITY -> stats.capacity() == 0.0D
-                    ? null
-                    : percent(stats.capacityMultiplier() - 1.0D, true);
-            case TRANSFER -> stats.transfer() == 0.0D
-                    ? null
-                    : percent(stats.transferMultiplier() - 1.0D, true);
-            case COOLANT_CONSUMPTION -> stats.coolantConsumption() == 0.0D
-                    ? null
-                    : percent(stats.coolantFraction(), false);
-            case GENERATOR_EFFICIENCY -> stats.generatorEfficiency() == 0.0D
-                    ? null
-                    : percent(stats.generatorEfficiency(), true);
-            case SOLAR_GENERATION -> stats.solarGeneration() == 0.0D
-                    ? null
-                    : String.format(Locale.ROOT, "%+.0f FE/t", stats.solarGeneration());
-            case STACK_SIZE -> stats.stackMultiplier() == 1.0D
-                    ? null
-                    : "×" + (int) Math.round(stats.stackMultiplier());
-            case VOID -> stats.voidEnabled()
-                    ? Component.translatable("gui.appraisal.plugin.void_on").getString()
-                    : null;
-        };
-    }
-
-    private static String percent(double value, boolean signed) {
-        return String.format(Locale.ROOT, signed ? "%+.0f%%" : "%.0f%%", value * 100.0D);
-    }
-
-    private static int statColor(PluginStats stats, PluginStat stat) {
-        return switch (stat) {
-            case APPRAISAL_LEVEL -> stats.levelBonus() > 0
-                    ? PluginTooltip.GOOD_COLOR
-                    : stats.levelBonus() < 0 ? PluginTooltip.BAD_COLOR : 0x808080;
-            case APPRAISAL_SPEED -> stats.appraisalSpeed() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case PRODUCT_CHANCE -> stats.productChance() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case BLOCK_CONSUMPTION -> stats.blockConsumption() < 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case ENERGY_CONSUMPTION -> stats.energyConsumption() < 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case CAPACITY -> stats.capacity() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case TRANSFER -> stats.transfer() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case COOLANT_CONSUMPTION -> stats.coolantConsumption() > 0
-                    ? PluginTooltip.BAD_COLOR : PluginTooltip.GOOD_COLOR;
-            case GENERATOR_EFFICIENCY -> stats.generatorEfficiency() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case SOLAR_GENERATION -> stats.solarGeneration() > 0
-                    ? PluginTooltip.GOOD_COLOR : PluginTooltip.BAD_COLOR;
-            case STACK_SIZE -> PluginTooltip.GOOD_COLOR;
-            case VOID -> PluginTooltip.GOOD_COLOR;
-        };
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && (menu.learningPage() || menu.getPage() == ModelTrainerMenu.PAGE_MAIN)
+                && LearningPanel.click(menu, mouseX-leftPos, mouseY-topPos, ModelTrainerMenu.BUTTON_PAGE_MAIN, this::sendButton)) return true;
+        if (button == 0 && (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN || menu.sharingPage())
+                && sharing.click(menu, mouseX - leftPos, mouseY - topPos, ModelTrainerMenu.BUTTON_PAGE_PLUGIN, this::sendButton)) return true;
         if (button == 0) {
             int left = leftPos;
             int top = topPos;
@@ -337,7 +218,7 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     }
 
     private void sendButton(int id) {
-        playClick();
+        if (id != ModelTrainerMenu.UPGRADE) playClick();
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
         }
@@ -364,11 +245,21 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
         }
     }
 
+    private FluidStack coolant() {
+        return CoolantTooltip.syncedFluid(menu.getData(ModelTrainerMenu.DATA_COOLANT_FLUID_ID),
+                menu.getData(ModelTrainerMenu.DATA_COOLANT), menu.getMachine().getCoolantFluid());
+    }
+
     private List<Component> customTooltip(int mouseX, int mouseY) {
+        if (menu.learningPage() || menu.getPage() == ModelTrainerMenu.PAGE_MAIN) {
+            var lines = LearningPanel.tooltip(menu, mouseX-leftPos, mouseY-topPos);
+            if (menu.learningPage() || !lines.isEmpty()) return lines;
+        }
         int left = leftPos;
         int top = topPos;
         if (menu.getPage() == ModelTrainerMenu.PAGE_MAIN) {
-            if (inside(mouseX, mouseY, left + ENERGY_X, top + BAR_Y, BAR_WIDTH, BAR_HEIGHT)) {
+            if (inside(mouseX, mouseY, left + MachineGauges.ENERGY_X, top + MachineGauges.Y,
+                    MachineGauges.ENERGY_WIDTH, MachineGauges.HEIGHT)) {
                 return List.of(
                         Component.translatable("gui.appraisal.energy",
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY),
@@ -380,11 +271,12 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
                         Component.translatable("gui.appraisal.energy.current",
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY_CURRENT)));
             }
-            if (inside(mouseX, mouseY, left + COOLANT_X, top + BAR_Y, BAR_WIDTH, BAR_HEIGHT)) {
+            if (inside(mouseX, mouseY, left + MachineGauges.COOLANT_X, top + MachineGauges.Y,
+                    MachineGauges.COOLANT_WIDTH, MachineGauges.HEIGHT)) {
                 return CoolantTooltip.lines(
                         menu.getData(ModelTrainerMenu.DATA_COOLANT),
                         menu.getData(ModelTrainerMenu.DATA_COOLANT_MAX),
-                        CoolantTooltip.fluidFromId(menu.getData(ModelTrainerMenu.DATA_COOLANT_FLUID_ID)),
+                        coolant(),
                         menu.getData(ModelTrainerMenu.DATA_COOLANT_EFFICIENCY),
                         menu.getData(ModelTrainerMenu.DATA_COOLANT_EXPECTED),
                         menu.getData(ModelTrainerMenu.DATA_COOLANT_CURRENT),
@@ -445,9 +337,12 @@ public class ModelTrainerScreen extends AbstractContainerScreen<ModelTrainerMenu
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN) {
+        if (menu.getPage() == ModelTrainerMenu.PAGE_MAIN) {
+            LearningPanel.icon(graphics, leftPos, topPos, mouseX, mouseY);
+        } else if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN) {
             PluginSlotBadges.render(graphics, font, menu::getPluginStack, leftPos, topPos);
         }
+        if (menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN || menu.sharingPage()) sharing.draw(graphics, font, menu, pluginPanel, leftPos, topPos, mouseX, mouseY);
         renderTooltip(graphics, mouseX, mouseY);
     }
 }

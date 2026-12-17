@@ -33,7 +33,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  *
  * <p>中心槽是石头专用输出槽，不接收物品。四角插件槽不暴露给自动化。</p>
  */
-public class LavaGeneratorBlockEntity extends BlockEntity {
+public class LavaGeneratorBlockEntity extends SharingMachine {
+    private final SolarGeneration.Panel solarPanel = new SolarGeneration.Panel();
 
     public static final int SLOT_CENTER = GeneratorPluginInventory.SLOT_CENTER;
     public static final int PLUGIN_START = GeneratorPluginInventory.PLUGIN_START;
@@ -201,7 +202,7 @@ public class LavaGeneratorBlockEntity extends BlockEntity {
             return;
         }
 
-        energy.addEnergy(SolarGeneration.fePerTick(stats, level, pos));
+        energy.addEnergy(solarPanel.generate(stats, level, pos, energy.getMaxEnergyStored() - energy.getEnergyStored()));
 
         pullHotLava();
         if (coolantInfoDirty || coolantInfoGeneration != CoolantSystem.generation()) {
@@ -388,7 +389,7 @@ public class LavaGeneratorBlockEntity extends BlockEntity {
     }
 
     public PluginStats pluginStats() {
-        return inventory.pluginStats();
+        return inventory.pluginStats(this);
     }
 
     public int countPlugin(PluginItem plugin) {
@@ -470,8 +471,9 @@ public class LavaGeneratorBlockEntity extends BlockEntity {
         coolantInfoDirty = true;
         coolantInfoGeneration = -1;
         PluginStats stats = pluginStats();
-        energy.setCapacity((int) Math.round(
-                AppraisalConfig.LAVA_GENERATOR_CAPACITY.get() * stats.capacityMultiplier()));
+        // Do not truncate shared capacity before the chunk has finished loading.
+        energy.setCapacity(Math.max(tag.getInt("energy"), (int) Math.round(
+                AppraisalConfig.LAVA_GENERATOR_CAPACITY.get() * stats.capacityMultiplier())));
         energy.setTransfer((int) Math.round(
                 AppraisalConfig.LAVA_GENERATOR_TRANSFER.get() * stats.transferMultiplier()));
         energy.setEnergy(tag.getInt("energy"));
@@ -490,4 +492,6 @@ public class LavaGeneratorBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         return saveWithoutMetadata(registries);
     }
+
+    @Override void sharingChanged() { inventory.invalidateStats(); }
 }

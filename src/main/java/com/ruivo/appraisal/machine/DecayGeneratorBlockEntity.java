@@ -34,7 +34,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * <p>产能只和机器自身有关，输入物只决定衰变时长。能量不接受外部输入，
  * 每 tick 主动向相邻方块推送，推送总量受传输速度限制。</p>
  */
-public class DecayGeneratorBlockEntity extends BlockEntity {
+public class DecayGeneratorBlockEntity extends SharingMachine {
+    private final SolarGeneration.Panel solarPanel = new SolarGeneration.Panel();
 
     public static final int SLOT_CENTER = GeneratorPluginInventory.SLOT_CENTER;
     public static final int PLUGIN_START = GeneratorPluginInventory.PLUGIN_START;
@@ -138,7 +139,7 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
             return;
         }
 
-        int solar = SolarGeneration.fePerTick(stats, level, pos);
+        int solar = solarPanel.generate(stats, level, pos, energy.getMaxEnergyStored() - energy.getEnergyStored());
         energy.addEnergy(solar);
 
         if (GeneratorOutput.isFull(energy)) {
@@ -209,7 +210,7 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
     }
 
     public PluginStats pluginStats() {
-        return inventory.pluginStats();
+        return inventory.pluginStats(this);
     }
 
     public int countPlugin(PluginItem plugin) {
@@ -255,8 +256,9 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         recipeDirty = true;
         recipeEpoch = -1;
         PluginStats stats = pluginStats();
-        energy.setCapacity((int) Math.round(
-                AppraisalConfig.DECAY_GENERATOR_CAPACITY.get() * stats.capacityMultiplier()));
+        // Do not truncate shared capacity before the chunk has finished loading.
+        energy.setCapacity(Math.max(tag.getInt("energy"), (int) Math.round(
+                AppraisalConfig.DECAY_GENERATOR_CAPACITY.get() * stats.capacityMultiplier())));
         energy.setTransfer((int) Math.round(
                 AppraisalConfig.DECAY_GENERATOR_TRANSFER.get() * stats.transferMultiplier()));
         energy.setEnergy(tag.getInt("energy"));
@@ -273,4 +275,6 @@ public class DecayGeneratorBlockEntity extends BlockEntity {
         return saveWithoutMetadata(registries);
     }
 
+
+    @Override void sharingChanged() { inventory.invalidateStats(); }
 }

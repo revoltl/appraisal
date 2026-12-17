@@ -1,0 +1,30 @@
+{
+  "type": "appraisal:black_hole_orb",
+  "category": "misc",
+  "pattern": [
+    "BHB",
+    "COC",
+    "BEB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:dragon_breath"
+    },
+    "H": {
+      "item": "minecraft:dragon_head"
+    },
+    "C": {
+      "item": "minecraft:end_crystal"
+    },
+    "O": {
+      "item": "appraisal:insight_orb"
+    },
+    "E": {
+      "item": "minecraft:dragon_egg"
+    }
+  },
+  "result": {
+    "id": "appraisal:black_hole_orb",
+    "count": 1
+  }
+}

@@ -37,7 +37,7 @@ public class ExperienceDataCardItem extends Item {
         int stored = getStoredExperience(stack);
 
         if (player.isShiftKeyDown()) {
-            int target = nextStoreTarget(stored);
+            int target = ExperienceRules.nextStoreTarget(stored);
             int amount = Math.min(player.totalExperience, target - stored);
             if (amount <= 0) {
                 showStatus(player, stack);
@@ -61,19 +61,6 @@ public class ExperienceDataCardItem extends Item {
         playPickup(level, player);
         showStatus(player, stack);
         return InteractionResultHolder.success(stack);
-    }
-
-    /**
-     * 存入按阶段推进：先到 I 的门槛，再到 II 的门槛，最后到上限。
-     */
-    private static int nextStoreTarget(int stored) {
-        if (stored < ExperienceRules.PRIOR_ONE) {
-            return ExperienceRules.PRIOR_ONE;
-        }
-        if (stored < ExperienceRules.PRIOR_TWO) {
-            return ExperienceRules.PRIOR_TWO;
-        }
-        return ExperienceRules.CARD_CAPACITY;
     }
 
     /**

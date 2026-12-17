@@ -50,14 +50,14 @@ public final class GeneratorTooltip {
     }
 
     public static void addEnergyLines(List<Component> tooltip, PluginStats stats,
-                                      int baseGeneration, int baseTransfer, int baseCapacity,
+                                      double baseGeneration, int baseTransfer, int baseCapacity,
                                       String generationKey, String transferKey, String capacityKey) {
         int generation = (int) Math.round(baseGeneration * stats.generatorEfficiencyMultiplier());
         int transfer = (int) Math.round(baseTransfer * stats.transferMultiplier());
         int capacity = (int) Math.round(baseCapacity * stats.capacityMultiplier());
 
         tooltip.add(Component.translatable(generationKey,
-                        withBonus(generation + " FE/t", generation - baseGeneration, " FE/t"))
+                        withBonus(generation + " FE/t", generation - (int) Math.round(baseGeneration), " FE/t"))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(transferKey,
                         withBonus(String.format(Locale.ROOT, "%,d FE/t", transfer),

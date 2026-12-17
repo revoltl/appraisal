@@ -3,7 +3,6 @@ package com.ruivo.appraisal.item;
 import com.ruivo.appraisal.machine.BlockDataCardMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -37,10 +36,9 @@ public class BlockDataCardItem extends Item {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(new SimpleMenuProvider(
                             (containerId, inventory, p) ->
-                                    new BlockDataCardMenu(containerId, inventory, stack),
+                                    new BlockDataCardMenu(containerId, inventory, hand),
                             Component.translatable("container.appraisal.block_data_card")),
-                    buffer -> ItemStack.OPTIONAL_STREAM_CODEC.encode(
-                            (RegistryFriendlyByteBuf) buffer, stack));
+                    buffer -> buffer.writeEnum(hand));
         }
         return InteractionResultHolder.success(stack);
     }

@@ -58,6 +58,10 @@ public final class AppraisalOverlay {
     private static int currentLevel = 0;
     private static int scrollOffset = 0;
     private static BlockPos lastPos = null;
+    private static AppraisalRecipe lastRecipe;
+    private static MagnifyingGlassItem lastTool;
+    private static List<ItemStack> lastPlugins;
+    private static Component suppression;
 
     private AppraisalOverlay() {
     }
@@ -67,8 +71,7 @@ public final class AppraisalOverlay {
             return;
         }
         visible = false;
-        levelLine = null;
-        OUTPUTS.clear();
+
 
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
@@ -90,7 +93,7 @@ public final class AppraisalOverlay {
 
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
-        AppraisalRecipe recipe = AppraisalEngine.findRecipe(level, state);
+        AppraisalRecipe recipe = AppraisalEngine.findRecipe(level, state, com.ruivo.appraisal.appraisal.AppraisalMode.DIRECT);
         if (recipe == null) {
             return;
         }
@@ -100,33 +103,16 @@ public final class AppraisalOverlay {
         }
 
         int playerLevel = AppraisalLevels.of(player, tool);
-        List<AppraisalOutput> available = new ArrayList<>();
-        double total = 0.0D;
-        for (AppraisalOutput output : recipe.outputs()) {
-            if (output.minLevel() <= playerLevel) {
-                available.add(output);
-                total += output.probability();
-            }
+        var plugins = tool.get(com.ruivo.appraisal.registry.ModDataComponents.TOOL_PLUGINS.get());
+        // Charging can replace the entire client stack without changing a single plugin.
+        boolean changed = plugins != lastPlugins && !samePlugins(plugins, lastPlugins);
+        lastPlugins = plugins;
+        if (recipe != lastRecipe || playerLevel != currentLevel || tool.getItem() != lastTool || changed) {
+            lastRecipe = recipe;
+            lastTool = (MagnifyingGlassItem) tool.getItem();
+            updateOutputs(lastTool.directPreview(tool, recipe, playerLevel), playerLevel);
         }
-        if (available.isEmpty()) {
-            return;
-        }
-
-        int levelColor = LevelPalette.color(playerLevel);
-        levelLine = Component.translatable("hud.appraisal.level.prefix")
-                .withStyle(ChatFormatting.WHITE)
-                .append(Component.literal(String.valueOf(playerLevel))
-                        .withStyle(style -> style.withColor(levelColor)));
-        currentLevel = playerLevel;
-        for (AppraisalOutput output : available) {
-            double percent = total > 0.0D ? output.probability() / total * 100.0D : 0.0D;
-            ItemStack stack = new ItemStack(output.result().item().value());
-            Component text = stack.getHoverName().copy()
-                    .append(Component.literal(" "))
-                    .append(Component.literal(String.format(Locale.ROOT, "%.1f%%", percent))
-                            .withStyle(ChatFormatting.GRAY));
-            OUTPUTS.add(new OutputLine(stack, text, output.minLevel()));
-        }
+        if (OUTPUTS.isEmpty() && suppression == null) return;
 
         Vec3 anchorWorld = Vec3.atCenterOf(pos);
         Vec3 camera = event.getCamera().getPosition();
@@ -146,6 +132,40 @@ public final class AppraisalOverlay {
         anchorX = (ndcX * 0.5F + 0.5F) * minecraft.getWindow().getGuiScaledWidth();
         anchorY = (-ndcY * 0.5F + 0.5F) * minecraft.getWindow().getGuiScaledHeight();
         visible = true;
+    }
+
+    private static boolean samePlugins(List<ItemStack> a, List<ItemStack> b) {
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); ++i) if (!ItemStack.matches(a.get(i), b.get(i))) return false;
+        return true;
+    }
+
+    private static void updateOutputs(MagnifyingGlassItem.DirectPreview preview, int playerLevel) {
+        OUTPUTS.clear();
+        scrollOffset = 0;
+        var available = preview.outputs();
+        suppression = preview.suppressed() ? Component.translatable(available.isEmpty()
+                ? "hud.appraisal.suppressed_all" : "tooltip.appraisal.model_plugin.suppress") : null;
+        if (preview.issue() != 0) {
+            suppression = Component.translatable(preview.issue() == AppraisalEngine.MISSING_INFINITY
+                    ? "gui.appraisal.thread.missing_infinity" : "gui.appraisal.thread.blacklisted");
+        }
+        double total = available.stream().mapToDouble(AppraisalOutput::probability).sum();
+        int levelColor = LevelPalette.color(playerLevel);
+        levelLine = Component.translatable("hud.appraisal.level.prefix")
+                .withStyle(ChatFormatting.WHITE)
+                .append(Component.literal(String.valueOf(playerLevel))
+                        .withStyle(style -> style.withColor(levelColor)));
+        currentLevel = playerLevel;
+        for (AppraisalOutput output : available) {
+            double percent = total > 0.0D ? output.probability() / total * 100.0D : 0.0D;
+            ItemStack stack = new ItemStack(output.result().item().value());
+            Component text = stack.getHoverName().copy()
+                    .append(Component.literal(" "))
+                    .append(Component.literal(String.format(Locale.ROOT, "%.1f%%", percent))
+                            .withStyle(ChatFormatting.GRAY));
+            OUTPUTS.add(new OutputLine(stack, text, output.minLevel()));
+        }
     }
 
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
@@ -209,13 +229,14 @@ public final class AppraisalOverlay {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
 
-        int contentWidth = font.width(levelLine);
+        int contentWidth = Math.max(font.width(levelLine), suppression == null ? 0 : font.width(suppression));
+        int headerHeight = suppression == null ? 11 : 22;
         for (OutputLine line : OUTPUTS) {
             contentWidth = Math.max(contentWidth, ICON_SIZE + 4 + font.width(line.text()));
         }
         int panelWidth = contentWidth + PANEL_PADDING * 2;
         int rows = Math.min(OUTPUTS.size(), VISIBLE_ROWS);
-        int panelHeight = PANEL_PADDING * 2 + 11 + rows * ROW_HEIGHT;
+        int panelHeight = PANEL_PADDING * 2 + headerHeight + rows * ROW_HEIGHT;
 
         int screenWidth = minecraft.getWindow().getGuiScaledWidth();
         int screenHeight = minecraft.getWindow().getGuiScaledHeight();
@@ -255,7 +276,9 @@ public final class AppraisalOverlay {
         graphics.drawString(font, levelLine, panelX + PANEL_PADDING, panelY + PANEL_PADDING,
                 0xFFFFFF, false);
 
-        int y = panelY + PANEL_PADDING + 11;
+        if (suppression != null) graphics.drawString(font, suppression, panelX + PANEL_PADDING,
+                panelY + PANEL_PADDING + 11, 0xff6969, false);
+        int y = panelY + PANEL_PADDING + headerHeight;
         int end = Math.min(scrollOffset + VISIBLE_ROWS, OUTPUTS.size());
         for (int index = scrollOffset; index < end; index++) {
             OutputLine line = OUTPUTS.get(index);
@@ -268,7 +291,7 @@ public final class AppraisalOverlay {
 
         if (OUTPUTS.size() > VISIBLE_ROWS) {
             int trackX = panelX + panelWidth - 3;
-            int trackTop = panelY + PANEL_PADDING + 11;
+            int trackTop = panelY + PANEL_PADDING + headerHeight;
             int trackHeight = rows * ROW_HEIGHT;
             graphics.fill(trackX, trackTop, trackX + 1, trackTop + trackHeight, 0x40FFFFFF);
             int thumbHeight = Math.max(6, trackHeight * VISIBLE_ROWS / OUTPUTS.size());

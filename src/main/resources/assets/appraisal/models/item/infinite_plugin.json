@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "appraisal:item/plugin_base",
+    "layer1": "appraisal:item/infinite_screen",
+    "layer2": "appraisal:item/infinite_fracture"
+  }
+}

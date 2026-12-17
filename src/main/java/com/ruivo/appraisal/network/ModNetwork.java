@@ -15,6 +15,9 @@ public final class ModNetwork {
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(SharingPayload.TYPE, SharingPayload.CODEC, SharingPayload::handle);
+        registrar.playToClient(SharingHighlights.TYPE, SharingHighlights.CODEC,
+                (packet, context) -> com.ruivo.appraisal.client.SharingOverlay.show(packet));
         registrar.playToServer(StorageScrollPayload.TYPE, StorageScrollPayload.STREAM_CODEC,
                 StorageScrollPayload::handle);
     }

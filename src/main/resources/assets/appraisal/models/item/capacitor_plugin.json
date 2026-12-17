@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "appraisal:item/capacitor_plugin"
+    "layer0": "appraisal:item/plugin_base",
+    "layer1": "appraisal:item/capacitor_screen"
   }
 }

@@ -1,11 +1,12 @@
 package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.AppraisalConfig;
+import com.ruivo.appraisal.experience.ExperienceRules;
 import com.ruivo.appraisal.appraisal.AppraisalDrop;
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.appraisal.AppraisalMode;
+import com.ruivo.appraisal.appraisal.ProbabilityCalculator;
 import com.ruivo.appraisal.plugin.ModelPluginItem;
-import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.recipe.AppraisalOutput;
@@ -38,6 +39,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -49,14 +51,27 @@ import java.util.Set;
  * 鉴定机方块实体。
  *
  * <p>鉴定等级由机器等级与插件等级相加得到，与玩家、附魔、药水无关。只有进阶鉴定，
- * 产物按独立概率结算，每种产物最多存一组。</p>
+ * 产物按独立概率结算，每种产物的容量由堆叠插件调整。</p>
  */
-public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProvider {
+public class AppraisalMachineBlockEntity extends LearningMachine implements MenuProvider {
+    private final SolarGeneration.Panel solarPanel = new SolarGeneration.Panel();
 
     public static final int INPUT_SLOT = 0;
     public static final int PLUGIN_START = 1;
     public static final int PLUGIN_COUNT = 9;
-    public static final int SLOT_COUNT = PLUGIN_START + PLUGIN_COUNT;
+    // 保留旧存档 0 号输入和 1–9 号插件。新输入追加到末尾。
+    public static final int MAX_THREADS = 4;
+    private static final int PLUGIN_END = PLUGIN_START + PLUGIN_COUNT;
+    public static final int SLOT_COUNT = PLUGIN_END + MAX_THREADS - 1;
+
+    public static int inputSlot(int thread) {
+        return thread == 0 ? INPUT_SLOT : PLUGIN_END + thread - 1;
+    }
+
+    public int threadCount() {
+        return Math.clamp(1 + pluginStats().parallelThreads(), 1, MAX_THREADS);
+    }
+
     public static final int STORAGE_LIMIT = 64;
     public static final int COOLANT_CAPACITY = 8_000;
 
@@ -65,31 +80,131 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     private int currentEnergyPerTick;
     private int expectedCoolantPerInterval;
     private int currentCoolantPerInterval;
-    private int expectedDuration;
-    private boolean expectedDirty = true;
+    public static final int MISSING_INFINITY = AppraisalEngine.MISSING_INFINITY;
+
+    private record WorkPlan(List<AppraisalOutput> outputs, Map<Item, Integer> capacities,
+                            int duration, int totalEnergy, int outputIssue) {}
+
+    private static final class Lane {
+        BlockState input;
+        AppraisalRecipe recipe;
+        WorkPlan plan;
+        int epoch = -1;
+        long checkedStorage = -1;
+        boolean blocked;
+        int progress;
+        int duration;
+        int requiredLevel;
+        int coolantWorkTicks;
+
+        void clearRecipe() {
+            input = null;
+            recipe = null;
+            plan = null;
+            epoch = -1;
+            progress = duration = requiredLevel = 0;
+        }
+    }
+
+    private final Lane[] lanes = {new Lane(), new Lane(), new Lane(), new Lane()};
+    private boolean autoSplit;
+    private boolean inputsDirty = true;
+    private boolean sleeping;
+    private int lastEpoch = -1;
+    private long sleepRevision = -1;
+    private List<Item> storageKeys;
+    private long storageRevision;
     private CoolantSystem.Info coolantInfo = CoolantSystem.INVALID;
     private boolean coolantInfoDirty = true;
     private int coolantInfoGeneration = -1;
-    private AppraisalRecipe cachedRecipe;
-    private BlockState cachedInputState;
-    private boolean recipeDirty = true;
-    private int recipeEpoch = -1;
 
     private final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            if (slot >= PLUGIN_START && slot < PLUGIN_END) {
+                return stack.getItem() instanceof PluginItem;
+            }
+            int thread = slot == INPUT_SLOT ? 0 : slot - PLUGIN_END + 1;
+            return thread < threadCount() && acceptsInput(stack);
+        }
+
+        @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (slot >= PLUGIN_START) {
-                cachedStats = null;
-            }
-            if (slot == INPUT_SLOT || slot >= PLUGIN_START) {
-                expectedDirty = true;
-            }
-            if (slot == INPUT_SLOT) {
-                recipeDirty = true;
+            if (slot >= PLUGIN_START && slot < PLUGIN_END) {
+                invalidatePlugins();
+            } else {
+                inputsDirty = true;
+                int index = slot == INPUT_SLOT ? 0 : slot - PLUGIN_END + 1;
+                Lane lane = lanes[index];
+                if (lane.input != stateOf(getStackInSlot(slot))) lane.clearRecipe();
+                sync();
             }
         }
     };
+
+    @Override void invalidatePlugins() {
+        cachedStats = null;
+        inputsDirty = true;
+        for (Lane lane : lanes) lane.plan = null;
+    }
+
+    void inputsChanged() {
+        inputsDirty = true;
+    }
+
+    public boolean acceptsInput(ItemStack stack) {
+        BlockState state = stateOf(stack);
+        if (level == null || state == null) return false;
+        for (Lane lane : lanes) {
+            if (state == lane.input && lane.epoch == RecipeEpoch.current()) return lane.recipe != null;
+        }
+        return AppraisalEngine.findRecipe(level, state, AppraisalMode.ADVANCED) != null;
+    }
+
+    public boolean autoSplit() {
+        return autoSplit;
+    }
+
+    void toggleAutoSplit() {
+        autoSplit = !autoSplit;
+        inputsDirty = true;
+        setChanged();
+    }
+
+    // 只在输入数量、插件或开关变化后运行。不同数据组件的物品不合并。
+    private void balanceInputs(int count) {
+        boolean changed = false;
+        while (true) {
+            int gap = 1;
+            int from = -1;
+            int to = -1;
+            for (int i = 0; i < count; i++) {
+                ItemStack source = inventory.getStackInSlot(inputSlot(i));
+                if (source.getCount() <= gap) continue;
+                for (int j = 0; j < count; j++) {
+                    ItemStack target = inventory.getStackInSlot(inputSlot(j));
+                    int difference = source.getCount() - target.getCount();
+                    if (difference > gap && (target.isEmpty() || ItemStack.isSameItemSameComponents(source, target))) {
+                        from = inputSlot(i);
+                        to = inputSlot(j);
+                        gap = difference;
+                    }
+                }
+            }
+            if (from < 0) break;
+            ItemStack source = inventory.getStackInSlot(from);
+            ItemStack target = inventory.getStackInSlot(to);
+            if (target.isEmpty()) {
+                inventory.setStackInSlot(to, source.split(gap / 2));
+            } else {
+                source.shrink(gap / 2);
+                target.grow(gap / 2);
+            }
+            changed = true;
+        }
+        if (changed) setChanged();
+    }
 
     private final MachineEnergyStorage energy = new MachineEnergyStorage(
             AppraisalConfig.MACHINE_ENERGY_CAPACITY.get(),
@@ -140,7 +255,10 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
                 return;
             }
             this.energy = Math.min(this.capacity, this.energy + amount);
-            setChanged();
+            // Charging does not change a comparator output.
+            if (level != null) {
+                level.blockEntityChanged(worldPosition);
+            }
         }
 
         @Override
@@ -168,9 +286,6 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     private int redstoneMode;
 
     private int machineLevel;
-    private int progress;
-    private int progressTotal;
-    private int requiredLevel;
 
     public AppraisalMachineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.APPRAISAL_MACHINE.get(), pos, state);
@@ -181,6 +296,14 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         if (level.isClientSide) {
             return;
         }
+        int epoch = RecipeEpoch.current();
+        if (sleeping && !inputsDirty && sleepRevision == storageRevision && !coolantInfoDirty
+                && lastEpoch == epoch && coolantInfoGeneration == CoolantSystem.generation()
+                && (cachedStats.solarGeneration() <= 0 || energy.getEnergyStored() >= energy.getMaxEnergyStored())
+                && (level.getGameTime() + pos.hashCode()) % 20 != 0) {
+            return;
+        }
+        sleeping = false;
         resetConsumption();
         if (level.hasNeighborSignal(pos)) {
             return;
@@ -192,141 +315,119 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             coolantInfoDirty = false;
             coolantInfoGeneration = CoolantSystem.generation();
         }
-        expectedCoolantPerInterval = expectedCoolantPerInterval(stats);
+        int coolantCost = CoolantSystem.expectedPerInterval(coolant, stats, coolantInfo);
         int targetCapacity = energyCapacity(stats);
         if (energy.getMaxEnergyStored() != targetCapacity) {
             energy.setCapacity(targetCapacity);
         }
         energy.setTransferLimit((int) Math.round(AppraisalConfig.MACHINE_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
-        energy.addEnergy(SolarGeneration.fePerTick(stats, level, pos));
+        energy.addEnergy(solarPanel.generate(stats, level, pos, energy.getMaxEnergyStored() - energy.getEnergyStored()));
 
-        ItemStack input = inventory.getStackInSlot(INPUT_SLOT);
-        if (input.isEmpty()) {
-            progress = 0;
-            clearExpectedDuration();
-            return;
+        int count = threadCount();
+        if (inputsDirty) {
+            if (autoSplit && count > 1) balanceInputs(count);
+            inputsDirty = false;
         }
-
-        BlockState inputState = stateOf(input);
-        if (inputState == null) {
-            progress = 0;
-            clearExpectedDuration();
-            return;
-        }
-
-        AppraisalRecipe recipe = appraisalRecipe(inputState);
-        if (recipe == null) {
-            progress = 0;
-            clearExpectedDuration();
-            return;
-        }
-
-        int levelValue = machineLevel + stats.levelBonus();
-        requiredLevel = recipe.minLevel();
-        if (levelValue < recipe.minLevel()) {
-            progress = 0;
-            clearExpectedDuration();
-            return;
-        }
-
-        Map<Item, Double> bonusChances = new HashMap<>();
-        Set<Item> whitelist = new HashSet<>();
-        boolean suppressOthers = false;
-        var trainedBlock = recipe.input().representativeBlock();
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
-            ItemStack pluginStack = inventory.getStackInSlot(index);
-            if (!(pluginStack.getItem() instanceof ModelPluginItem)) {
+        int levelValue = getMachineLevel() + stats.levelBonus();
+        int interval = coolantInterval();
+        boolean pending = false;
+        boolean worked = false;
+        boolean emptied = false;
+        // 轮换优先级，供电不足时各线程都有机会运行。
+        int first = (int) (level.getGameTime() % count);
+        for (int offset = 0; offset < count; offset++) {
+            int index = (first + offset) % count;
+            Lane lane = lanes[index];
+            ItemStack input = inventory.getStackInSlot(inputSlot(index));
+            BlockState inputState = stateOf(input);
+            if (inputState == null) {
+                if (lane.input != null || lane.progress != 0) lane.clearRecipe();
                 continue;
             }
-            Map<ResourceLocation, Double> trained = TrainingResults.read(pluginStack)
-                    .get(BuiltInRegistries.BLOCK.getKey(trainedBlock));
-            if (trained != null) {
-                for (Map.Entry<ResourceLocation, Double> entry : trained.entrySet()) {
-                    Item item = BuiltInRegistries.ITEM.get(entry.getKey());
-                    bonusChances.merge(item, entry.getValue(), Double::sum);
-                    whitelist.add(item);
-                }
+            if (lane.input != inputState || lane.epoch != epoch) {
+                if (lane.input != null && lane.input != inputState) lane.progress = 0;
+                lane.input = inputState;
+                lane.epoch = epoch;
+                lane.recipe = AppraisalEngine.findRecipe(level, inputState, AppraisalMode.ADVANCED);
+                lane.plan = null;
             }
-            if (TrainingResults.isSuppressing(pluginStack)) {
-                suppressOthers = true;
+            lane.requiredLevel = lane.recipe == null ? 0 : lane.recipe.minLevel();
+            if (lane.recipe == null || levelValue < lane.requiredLevel) {
+                lane.progress = lane.duration = 0;
+                continue;
             }
-        }
-
-        int coolantCost = expectedCoolantPerInterval(stats);
-        int coolantInterval = coolantInterval();
-        boolean coolantTick = progress % coolantInterval == 0;
-        int baseDuration = Math.max(1, recipe.duration());
-        int effectiveDuration = Math.max(1, (int) Math.round(baseDuration / stats.speedMultiplier()));
-        int perTick = expectedEnergyPerTick(recipe, stats, effectiveDuration);
-        if (expectedDirty || expectedDuration <= 0) {
-            expectedDuration = effectiveDuration;
-            expectedDirty = false;
-        }
-        expectedEnergyPerTick = perTick;
-        expectedCoolantPerInterval = coolantCost;
-        if (stats.coolantFraction() > 0.0D && !coolantInfo.valid()) {
-            return;
-        }
-        if (!canProduce(recipe, levelValue, stats.voidEnabled(), suppressOthers, whitelist)) {
-            return;
-        }
-        if (coolantTick && coolantCost > 0 && coolant.getFluidAmount() < coolantCost) {
-            return;
-        }
-        if (perTick > 0 && energy.getEnergyStored() < perTick) {
-            return;
-        }
-
-        energy.consume(perTick);
-        currentEnergyPerTick = perTick;
-        currentCoolantPerInterval = coolantCost;
-        if (coolantTick && coolantCost > 0) {
-            CoolantSystem.consume(coolant, stats, coolantInfo);
-        }
-        progressTotal = effectiveDuration;
-        progress++;
-
-        if (progress >= effectiveDuration) {
-            progress = 0;
-            List<AppraisalDrop> drops = AppraisalEngine.roll(
-                    recipe, AppraisalMode.ADVANCED, levelValue, level.random,
-                    stats.chanceMultiplier(), bonusChances, suppressOthers, whitelist);
-            for (AppraisalDrop drop : drops) {
-                insert(new ItemStack(drop.item().value(), drop.count()));
+            if (lane.plan == null) {
+                lane.plan = prepare(lane.recipe, levelValue, stats);
+                lane.checkedStorage = -1;
             }
+            WorkPlan plan = lane.plan;
+            if (plan.outputIssue() != 0) {
+                lane.blocked = true;
+                continue;
+            }
+            lane.duration = plan.duration();
+            int cost = WorkCost.energyAt(plan.totalEnergy(), lane.duration, lane.progress);
+            expectedEnergyPerTick = (int) Math.min(Integer.MAX_VALUE, (long) expectedEnergyPerTick + cost);
+            expectedCoolantPerInterval += coolantCost;
+            if (lane.checkedStorage != storageRevision) {
+                lane.blocked = !canProduce(plan, stats.voidEnabled());
+                lane.checkedStorage = storageRevision;
+            }
+            if (lane.blocked) continue;
+            pending = true;
+            boolean due = coolantCost > 0 && WorkCost.coolantDue(lane.coolantWorkTicks, interval);
+            if (energy.getEnergyStored() < cost || (stats.coolantFraction() > 0 && !coolantInfo.valid())
+                    || (due && coolant.getFluidAmount() < coolantCost)) {
+                continue;
+            }
+
+            energy.consume(cost);
+            currentEnergyPerTick += cost;
+            currentCoolantPerInterval += coolantCost;
+            if (due) CoolantSystem.consume(coolant, stats, coolantInfo);
+            if (coolantCost > 0) {
+                lane.coolantWorkTicks = WorkCost.afterCoolantTick(lane.coolantWorkTicks, interval);
+            }
+            worked = true;
+            if (++lane.progress < lane.duration) continue;
+            lane.progress = 0;
+            for (AppraisalDrop drop : ProbabilityCalculator.rollIndependent(plan.outputs(), level.random)) {
+                Item item = drop.item().value();
+                insert(item, drop.count(), plan.capacities().get(item));
+            }
+            if (stats.experienceLearning()) learn(ExperienceRules.appraisalReward(lane.requiredLevel));
             if (level.random.nextDouble() < stats.blockConsumeChance()) {
                 input.shrink(1);
+                inputsDirty = true;
+                if (input.isEmpty()) {
+                    lane.clearRecipe();
+                    emptied = true;
+                }
             }
-            setChanged();
         }
+        if (worked) level.blockEntityChanged(pos);
+        if (emptied) sync();
+        sleeping = !pending;
+        sleepRevision = storageRevision;
+        lastEpoch = epoch;
     }
 
     public int getAppraisalLevel() {
-        return machineLevel + pluginStats().levelBonus();
+        return getMachineLevel() + pluginStats().levelBonus();
     }
 
     /**
-     * 汇总九个插件槽的参数。每次调用重新计算，插件槽最多九个，开销可以忽略。
+     * 汇总九个插件槽的参数。只在插件或存档变化后重算。
      */
     public PluginStats pluginStats() {
         if (cachedStats == null) {
             List<ItemStack> stacks = new java.util.ArrayList<>(PLUGIN_COUNT);
-            for (int i = PLUGIN_START; i < SLOT_COUNT; i++) {
+            for (int i = PLUGIN_START; i < PLUGIN_END; i++) {
                 stacks.add(inventory.getStackInSlot(i));
             }
-            cachedStats = PluginAggregator.aggregate(stacks);
+            cachedStats = aggregatePlugins(stacks);
         }
         return cachedStats;
-    }
-
-    private AppraisalRecipe appraisalRecipe(BlockState inputState) {
-        if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedInputState != inputState) {
-            cachedRecipe = AppraisalEngine.findRecipe(level, inputState);
-            cachedInputState = inputState;
-            recipeDirty = false;
-            recipeEpoch = RecipeEpoch.current();
-        }
-        return cachedRecipe;
     }
 
     private void resetConsumption() {
@@ -336,18 +437,52 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         currentCoolantPerInterval = 0;
     }
 
-    private void clearExpectedDuration() {
-        expectedDuration = 0;
-        expectedDirty = false;
-    }
+    private WorkPlan prepare(AppraisalRecipe recipe, int levelValue, PluginStats stats) {
+        Map<Item, Double> bonusChances = new HashMap<>();
+        Set<Item> whitelist = new HashSet<>();
+        // 只有带标记且匹配当前配方的模型才能引入额外产物。
+        Map<Item, Double> extra = new LinkedHashMap<>();
+        boolean suppressOthers = false;
+        ResourceLocation trainedBlock = null;
+        for (int index = PLUGIN_START; index < PLUGIN_END; index++) {
+            ItemStack pluginStack = inventory.getStackInSlot(index);
+            if (!(pluginStack.getItem() instanceof ModelPluginItem)) {
+                continue;
+            }
+            if (trainedBlock == null) {
+                trainedBlock = BuiltInRegistries.BLOCK.getKey(recipe.input().representativeBlock());
+            }
+            var model = TrainingResults.model(pluginStack);
+            Map<ResourceLocation, Double> trained = model.entries().get(trainedBlock);
+            if (trained != null) {
+                for (Map.Entry<ResourceLocation, Double> entry : trained.entrySet()) {
+                    Item item = BuiltInRegistries.ITEM.get(entry.getKey());
+                    if (item == Items.AIR || !Double.isFinite(entry.getValue())) continue;
+                    bonusChances.merge(item, entry.getValue(), Double::sum);
+                    whitelist.add(item);
+                    if (model.infinite() && entry.getValue() > 0) {
+                        extra.merge(item, entry.getValue(), Double::sum);
+                    }
+                }
+            }
+            if (model.suppress()) {
+                suppressOthers = true;
+            }
+        }
 
-    private int expectedEnergyPerTick(AppraisalRecipe recipe, PluginStats stats, int duration) {
-        return (int) Math.ceil((double) recipe.energy() * stats.energyMultiplier()
-                / Math.max(1, duration));
-    }
-
-    private int expectedCoolantPerInterval(PluginStats stats) {
-        return CoolantSystem.expectedPerInterval(coolant, stats, coolantInfo);
+        var plan = AppraisalEngine.prepareModelOutputs(recipe, levelValue, stats.chanceMultiplier(),
+                bonusChances, suppressOthers, whitelist, extra, stats.infinitePossibility());
+        List<AppraisalOutput> outputs = plan.outputs();
+        int issue = plan.issue();
+        Map<Item, Integer> capacities = new HashMap<>();
+        for (AppraisalOutput output : outputs) {
+            if (output.probability() > 0) {
+                capacities.computeIfAbsent(output.result().item().value(), this::storageCapacity);
+            }
+        }
+        int duration = Math.max(1, (int) Math.round(Math.max(1, recipe.duration()) / stats.speedMultiplier()));
+        int totalEnergy = (int) Math.ceil(recipe.energy() * stats.energyMultiplier());
+        return new WorkPlan(outputs, Map.copyOf(capacities), duration, totalEnergy, capacities.isEmpty() ? issue : 0);
     }
 
     public int coolantInterval() {
@@ -378,45 +513,31 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         return currentCoolantPerInterval;
     }
 
-    public int getExpectedDuration() {
-        return expectedDuration;
-    }
-
     /**
      * 当前等级下的可行产物是否还有存储空间。正常模式任意一个产物满就停，
      * 虚空插件开启后只要还有一个产物未满就继续。
      */
-    private boolean canProduce(AppraisalRecipe recipe, int level, boolean voidEnabled,
-                               boolean suppressOthers, Set<Item> whitelist) {
-        boolean anyRoom = false;
-        for (AppraisalOutput output : recipe.outputs()) {
-            if (output.minLevel() > level || output.probability() <= 0.0D) {
-                continue;
+    private boolean canProduce(WorkPlan work, boolean voidEnabled) {
+        for (var entry : work.capacities().entrySet()) {
+            boolean room = storage.getOrDefault(entry.getKey(), 0) < entry.getValue();
+            if (voidEnabled && room) {
+                return true;
             }
-            Item item = output.result().item().value();
-            if (suppressOthers && !whitelist.contains(item)) {
-                continue;
-            }
-            if (isFull(item)) {
-                if (!voidEnabled) {
-                    return false;
-                }
-            } else {
-                anyRoom = true;
+            if (!voidEnabled && !room) {
+                return false;
             }
         }
-        return anyRoom;
+        return !voidEnabled && !work.capacities().isEmpty();
     }
 
-    private boolean isFull(Item item) {
-        return storage.getOrDefault(item, 0) >= storageCapacity(item);
-    }
-
-    /**
-     * 单个产物的存储上限。全局上限六十四，再取物品自身的堆叠上限，
-     * 堆叠十六或一的物品不会被强行存到六十四。
-     */
     public int storageCapacity(Item item) {
+        for (Lane lane : lanes) {
+            if (lane.plan == null) continue;
+            Integer capacity = lane.plan.capacities().get(item);
+            if (capacity != null) {
+                return capacity;
+            }
+        }
         int base = new ItemStack(item).getMaxStackSize();
         return (int) Math.round(base * pluginStats().stackMultiplier());
     }
@@ -428,21 +549,18 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         return null;
     }
 
-    private void insert(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        Item item = stack.getItem();
-        int capacity = storageCapacity(item);
+    // A final batch may overflow even without a void plugin. Excess is deliberately discarded.
+    private void insert(Item item, int count, int capacity) {
         int current = storage.getOrDefault(item, 0);
-        int space = capacity - current;
-        if (space <= 0) {
+        if (count <= 0 || current >= capacity) {
             return;
         }
-        storage.put(item, current + Math.min(space, stack.getCount()));
-        sync();
+        if (current == 0) {
+            storageKeys = null;
+        }
+        storage.put(item, current + Math.min(capacity - current, count));
+        storageRevision++;
     }
-
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
@@ -462,19 +580,26 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     }
 
     public java.util.List<Item> getStorageKeys() {
-        return new java.util.ArrayList<>(storage.keySet());
+        if (storageKeys == null) {
+            storageKeys = List.copyOf(storage.keySet());
+        }
+        return storageKeys;
     }
 
     public void removeStorage(Item item, int amount) {
         int current = storage.getOrDefault(item, 0);
+        if (amount <= 0 || current <= 0) {
+            return;
+        }
+        storageRevision++;
         int left = current - amount;
         if (left <= 0) {
             storage.remove(item);
+            storageKeys = null;
         } else {
             storage.put(item, left);
         }
         setChanged();
-        sync();
     }
 
     public ItemStack takeStorage(int index, int amount) {
@@ -494,26 +619,6 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         return stack;
     }
 
-    public boolean extractStorage(int index, Player player) {
-        java.util.List<Item> keys = new java.util.ArrayList<>(storage.keySet());
-        if (index < 0 || index >= keys.size()) {
-            return false;
-        }
-        Item item = keys.get(index);
-        int count = storage.getOrDefault(item, 0);
-        if (count <= 0) {
-            return false;
-        }
-        ItemStack stack = new ItemStack(item, count);
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
-        }
-        storage.remove(item);
-        setChanged();
-        sync();
-        return true;
-    }
-
     public void dropContents() {
         if (level == null) {
             return;
@@ -530,6 +635,8 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
                     worldPosition.getZ() + 0.5D, new ItemStack(entry.getKey(), entry.getValue()));
         }
         storage.clear();
+        storageRevision++;
+        storageKeys = null;
     }
 
     public int getFaceConfig(int index) {
@@ -566,7 +673,7 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
 
     public int countPlugin(PluginItem plugin) {
         int count = 0;
-        for (int index = PLUGIN_START; index < SLOT_COUNT; index++) {
+        for (int index = PLUGIN_START; index < PLUGIN_END; index++) {
             ItemStack stack = inventory.getStackInSlot(index);
             if (stack.getItem() == plugin) {
                 count += stack.getCount();
@@ -579,8 +686,16 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         return inventory;
     }
 
+    long storageRevision() {
+        return storageRevision;
+    }
+
+    int storedCount(Item item) {
+        return storage.getOrDefault(item, 0);
+    }
+
     public Map<Item, Integer> getStorage() {
-        return storage;
+        return java.util.Collections.unmodifiableMap(storage);
     }
 
     public int getEnergyStored() {
@@ -607,20 +722,25 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
         return coolant.getCapacity();
     }
 
-    public int getRequiredLevel() {
-        return requiredLevel;
+    public int outputIssue(int index) {
+        WorkPlan plan = lanes[index].plan;
+        return plan == null ? 0 : plan.outputIssue();
     }
 
-    public int getProgress() {
-        return progress;
+    public int getRequiredLevel(int index) {
+        return lanes[index].requiredLevel;
     }
 
-    public int getProgressTotal() {
-        return progressTotal;
+    public int getProgress(int index) {
+        return lanes[index].progress;
     }
 
-    public int getMachineLevel() {
-        return machineLevel;
+    public int getProgressTotal(int index) {
+        return lanes[index].duration;
+    }
+
+    @Override public int getMachineLevel() {
+        return machineLevel + upgrades();
     }
 
     public boolean hasCoolant() {
@@ -660,8 +780,13 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             tag.putInt("face" + i, faceConfig[i]);
         }
         tag.putInt("redstone", redstoneMode);
-        tag.putInt("progress", progress);
-        tag.putInt("progressTotal", progressTotal);
+        tag.putBoolean("autoSplit", autoSplit);
+        for (int i = 0; i < MAX_THREADS; i++) {
+            String suffix = i == 0 ? "" : "_" + i;
+            tag.putInt("progress" + suffix, lanes[i].progress);
+            tag.putInt("coolantWorkTicks" + suffix, lanes[i].coolantWorkTicks);
+            tag.putInt("progressTotal" + suffix, lanes[i].duration);
+        }
 
         CompoundTag storageTag = new CompoundTag();
         for (Map.Entry<Item, Integer> entry : storage.entrySet()) {
@@ -674,19 +799,21 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("inventory")) {
-            inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+            CompoundTag saved = tag.getCompound("inventory").copy();
+            saved.putInt("Size", SLOT_COUNT);
+            inventory.deserializeNBT(registries, saved);
         }
         if (tag.contains("energy")) {
             energy.deserializeNBT(registries, tag.get("energy"));
         }
         cachedStats = null;
-        expectedDirty = true;
+        sleeping = false;
+        inputsDirty = true;
         coolantInfoDirty = true;
         coolantInfoGeneration = -1;
-        recipeDirty = true;
-        recipeEpoch = -1;
         PluginStats stats = pluginStats();
-        energy.setCapacity(energyCapacity(stats));
+        // Do not truncate shared capacity before the chunk has finished loading.
+        energy.setCapacity(Math.max(energy.getEnergyStored(), energyCapacity(stats)));
         energy.setTransferLimit((int) Math.round(AppraisalConfig.MACHINE_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
         if (tag.contains("coolant")) {
             coolant.readFromNBT(registries, tag.getCompound("coolant"));
@@ -696,10 +823,20 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             faceConfig[i] = tag.getInt("face" + i);
         }
         redstoneMode = tag.getInt("redstone");
-        progress = tag.getInt("progress");
-        progressTotal = tag.getInt("progressTotal");
+        autoSplit = tag.getBoolean("autoSplit");
+        for (int i = 0; i < MAX_THREADS; i++) {
+            String suffix = i == 0 ? "" : "_" + i;
+            Lane lane = lanes[i];
+            lane.clearRecipe();
+            lane.input = stateOf(inventory.getStackInSlot(inputSlot(i)));
+            lane.progress = Math.max(0, tag.getInt("progress" + suffix));
+            lane.coolantWorkTicks = Math.max(0, tag.getInt("coolantWorkTicks" + suffix));
+            lane.duration = tag.getInt("progressTotal" + suffix);
+        }
 
         storage.clear();
+        storageRevision++;
+        storageKeys = null;
         CompoundTag storageTag = tag.getCompound("storage");
         for (String key : storageTag.getAllKeys()) {
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));
@@ -711,4 +848,6 @@ public class AppraisalMachineBlockEntity extends BlockEntity implements MenuProv
             }
         }
     }
+
+    @Override void sharingChanged() { invalidatePlugins(); }
 }

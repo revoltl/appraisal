@@ -11,7 +11,6 @@ import com.ruivo.appraisal.registry.ModTags;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
@@ -26,7 +25,7 @@ import java.util.List;
 /**
  * 模型训练机菜单。主页面四个功能槽，插件页面九个插件槽，两页共用一个菜单。
  */
-public class ModelTrainerMenu extends AbstractContainerMenu {
+public class ModelTrainerMenu extends LearningMenu {
 
     public static final int PAGE_MAIN = 0;
     public static final int PAGE_PLUGIN = 1;
@@ -58,13 +57,12 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
     public static final int BUTTON_PAGE_PLUGIN = 102;
 
     public static final int MACHINE_SLOT_COUNT = ModelTrainerBlockEntity.SLOT_COUNT;
-    public static final int PLAYER_SLOT_START = MACHINE_SLOT_COUNT;
+    public static final int PLAYER_SLOT_START = MACHINE_SLOT_COUNT + 1;
 
     private final ModelTrainerBlockEntity machine;
     private final List<Slot> pluginSlots = new ArrayList<>();
     private final ContainerData data;
     private final int[] cached = new int[DATA_COUNT];
-    private int page = PAGE_MAIN;
 
     public ModelTrainerMenu(int containerId, Inventory inventory, FriendlyByteBuf buf) {
         this(containerId, inventory,
@@ -72,7 +70,7 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
     }
 
     public ModelTrainerMenu(int containerId, Inventory inventory, ModelTrainerBlockEntity machine) {
-        super(ModMenus.MODEL_TRAINER.get(), containerId);
+        super(ModMenus.MODEL_TRAINER.get(), containerId, machine, inventory.player);
         this.machine = machine;
         this.data = new ContainerData() {
             @Override
@@ -137,6 +135,7 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
             pluginSlots.add(slot);
         }
 
+        addLearningSlot();
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 84 + row * 18));
@@ -147,6 +146,7 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
         }
 
         addDataSlots(data);
+        addLearningData();
     }
 
     private boolean isClientSide() {
@@ -175,15 +175,14 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id == PAGE_LEARNING || (id >= WITHDRAW && id <= DEPOSIT_ALL)) return learningButton(player, id);
         if (id == BUTTON_START) {
             machine.startTraining();
             broadcastChanges();
             return true;
         }
-        if (id == BUTTON_PAGE_MAIN || id == BUTTON_PAGE_PLUGIN) {
-            page = id == BUTTON_PAGE_MAIN ? PAGE_MAIN : PAGE_PLUGIN;
-            broadcastChanges();
-            return true;
+        if (id == BUTTON_PAGE_MAIN || id == BUTTON_PAGE_PLUGIN || id == PAGE_SHARE) {
+            return changePage(player, id == PAGE_SHARE ? PAGE_SHARE : id == BUTTON_PAGE_MAIN ? PAGE_MAIN : PAGE_PLUGIN);
         }
         return false;
     }
@@ -195,9 +194,16 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
     }
 
     @Override
+    public void clicked(int index, int button, net.minecraft.world.inventory.ClickType type, Player player) {
+        if (index >= 0 && index < slots.size() && !slots.get(index).isActive()) return;
+        super.clicked(index, button, type, player);
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (learningPage()) return moveLearningCard(index);
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (sharingPage() || !slot.isActive() || !slot.hasItem()) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
@@ -239,7 +245,18 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
         }
 
         @Override
+        public void setChanged() {
+            super.setChanged();
+            // Shift 合并同类插件只修改原栈数量，可能不会触发 handler 的回调。
+            if (getContainerSlot() >= ModelTrainerBlockEntity.PLUGIN_START) {
+                machine.invalidatePlugins();
+                machine.setChanged();
+            }
+        }
+
+        @Override
         public boolean mayPlace(ItemStack stack) {
+            if (!isActive()) return false;
             int index = getContainerSlot();
             if (index == ModelTrainerBlockEntity.SLOT_BLOCK_CARD) {
                 return stack.getItem() instanceof BlockDataCardItem;
@@ -267,4 +284,5 @@ public class ModelTrainerMenu extends AbstractContainerMenu {
             return limit == Integer.MAX_VALUE || machine.countPlugin(plugin) + stack.getCount() <= limit;
         }
     }
+    @Override public boolean sharingPage() { return page == PAGE_SHARE; }
 }

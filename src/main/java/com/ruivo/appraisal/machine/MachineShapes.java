@@ -12,6 +12,7 @@ public final class MachineShapes {
 
     private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 13, 16);
 
+    public static final VoxelShape PLUGIN_BOX = BASE;
     public static final VoxelShape APPRAISAL_MACHINE = withUpper(1, 1, 15, 29.25, 15);
     public static final VoxelShape MODEL_TRAINER_NS = withUpper(1.5, 5, 14.5, 28, 11);
     public static final VoxelShape MODEL_TRAINER_EW = withUpper(5, 1.5, 11, 28, 14.5);

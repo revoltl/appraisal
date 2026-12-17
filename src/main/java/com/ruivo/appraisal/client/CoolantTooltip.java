@@ -17,9 +17,11 @@ public final class CoolantTooltip {
     private CoolantTooltip() {
     }
 
-    public static FluidStack fluidFromId(int id) {
+    public static FluidStack syncedFluid(int id, int amount, FluidStack local) {
         Fluid fluid = BuiltInRegistries.FLUID.byId(id);
-        return fluid == null || fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, 1);
+        if (amount <= 0 || fluid == null || fluid == Fluids.EMPTY) return FluidStack.EMPTY;
+        if (local.getFluid() != fluid) return new FluidStack(fluid, amount);
+        return local.getAmount() == amount ? local : local.copyWithAmount(amount);
     }
 
     public static List<Component> lines(int amount, int capacity, FluidStack fluid, int efficiencyBasisPoints,

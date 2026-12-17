@@ -1,7 +1,9 @@
 package com.ruivo.appraisal.compat.jei;
 
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
+import com.ruivo.appraisal.plugin.MachinePluginStats;
 import com.ruivo.appraisal.plugin.PluginItem;
+import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.plugin.PluginStat;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.recipe.CoolantRecipe;
@@ -28,6 +30,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 @JeiPlugin
 public class AppraisalJeiPlugin implements IModPlugin {
@@ -42,14 +45,18 @@ public class AppraisalJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(
                 new AppraisalRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
                 new PluginJeiCategory(registration.getJeiHelpers().getGuiHelper()),
+                new CoolantJeiCategory(registration.getJeiHelpers().getGuiHelper()),
+                new InfiniteBlacklistCategory(registration.getJeiHelpers().getGuiHelper()),
                 new NeutronGuideRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new DecayGenerationRecipeCategory(registration.getJeiHelpers().getGuiHelper()),
-                new CoolantJeiCategory(registration.getJeiHelpers().getGuiHelper()));
+                new DecayGenerationRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(PluginJeiCategory.TYPE, pluginPages());
+        registration.addRecipes(InfiniteBlacklistCategory.TYPE, blacklistPages());
+        registration.addItemStackInfo(new ItemStack(ModItems.INFINITE_PLUGIN.get()),
+                Component.translatable("jei.appraisal.infinite.guide"));
 
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
@@ -98,6 +105,11 @@ public class AppraisalJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(ModItems.MODEL_TRAINER.get(), PluginJeiCategory.TYPE);
         registration.addRecipeCatalyst(ModItems.DECAY_GENERATOR.get(), PluginJeiCategory.TYPE);
         registration.addRecipeCatalyst(ModItems.LAVA_GENERATOR.get(), PluginJeiCategory.TYPE);
+        registration.addRecipeCatalyst(ModItems.PLUGIN_BOX.get(), PluginJeiCategory.TYPE);
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof PluginConfigurableTool) registration.addRecipeCatalyst(item, PluginJeiCategory.TYPE);
+        }
+        registration.addRecipeCatalyst(ModItems.INFINITE_PLUGIN.get(), InfiniteBlacklistCategory.TYPE);
         registration.addRecipeCatalyst(ModItems.NEUTRON_GUIDE_TOWER.get(), NeutronGuideRecipeCategory.TYPE);
         registration.addRecipeCatalyst(ModItems.DECAY_GENERATOR.get(), DecayGenerationRecipeCategory.TYPE);
 
@@ -123,56 +135,48 @@ public class AppraisalJeiPlugin implements IModPlugin {
     private static List<PluginJeiRecipe> pluginPages() {
         List<PluginJeiRecipe> pages = new ArrayList<>();
         pages.add(pluginRecipe());
-        pages.add(machinePage(ModItems.APPRAISAL_MACHINE.get(),
-                PluginStat.APPRAISAL_LEVEL, PluginStat.APPRAISAL_SPEED, PluginStat.PRODUCT_CHANCE,
-                PluginStat.BLOCK_CONSUMPTION, PluginStat.ENERGY_CONSUMPTION,
-                PluginStat.COOLANT_CONSUMPTION, PluginStat.STACK_SIZE, PluginStat.VOID,
-                PluginStat.CAPACITY, PluginStat.TRANSFER, PluginStat.SOLAR_GENERATION));
-        pages.add(machinePage(ModItems.MODEL_TRAINER.get(),
-                PluginStat.APPRAISAL_LEVEL, PluginStat.APPRAISAL_SPEED, PluginStat.PRODUCT_CHANCE,
-                PluginStat.BLOCK_CONSUMPTION, PluginStat.ENERGY_CONSUMPTION,
-                PluginStat.COOLANT_CONSUMPTION, PluginStat.VOID,
-                PluginStat.CAPACITY, PluginStat.TRANSFER, PluginStat.SOLAR_GENERATION));
-        pages.add(machinePage(ModItems.DECAY_GENERATOR.get(),
-                PluginStat.CAPACITY, PluginStat.TRANSFER,
-                PluginStat.GENERATOR_EFFICIENCY, PluginStat.SOLAR_GENERATION));
-        pages.add(machinePage(ModItems.LAVA_GENERATOR.get(),
-                PluginStat.CAPACITY, PluginStat.TRANSFER,
-                PluginStat.GENERATOR_EFFICIENCY, PluginStat.SOLAR_GENERATION,
-                PluginStat.COOLANT_CONSUMPTION, PluginStat.STACK_SIZE, PluginStat.VOID));
+        pages.add(machinePage(ModItems.APPRAISAL_MACHINE.get(), MachinePluginStats.APPRAISAL_MACHINE));
+        pages.add(machinePage(ModItems.MODEL_TRAINER.get(), MachinePluginStats.MODEL_TRAINER));
+        pages.add(machinePage(ModItems.DECAY_GENERATOR.get(), MachinePluginStats.DECAY_GENERATOR));
+        pages.add(machinePage(ModItems.LAVA_GENERATOR.get(), MachinePluginStats.LAVA_GENERATOR));
+        pages.add(machinePage(ModItems.PLUGIN_BOX.get(), MachinePluginStats.PLUGIN_BOX));
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof PluginConfigurableTool tool) {
+                pages.add(machinePage(item, tool.supportedPluginStats()));
+            }
+        }
         return pages;
     }
 
-    private static final List<PluginStat> STAT_LAYOUT = List.of(
-            PluginStat.APPRAISAL_LEVEL,
-            PluginStat.APPRAISAL_SPEED,
-            PluginStat.PRODUCT_CHANCE,
-            PluginStat.BLOCK_CONSUMPTION,
-            PluginStat.COOLANT_CONSUMPTION,
-            PluginStat.ENERGY_CONSUMPTION,
-            PluginStat.CAPACITY,
-            PluginStat.TRANSFER,
-            PluginStat.GENERATOR_EFFICIENCY,
-            PluginStat.SOLAR_GENERATION,
-            PluginStat.STACK_SIZE,
-            PluginStat.VOID);
-
-    private static PluginJeiRecipe machinePage(Item item, PluginStat... supported) {
-        List<Component> labels = new ArrayList<>(STAT_LAYOUT.size());
-        for (PluginStat stat : STAT_LAYOUT) {
-            boolean accepted = false;
-            for (PluginStat candidate : supported) {
-                if (candidate == stat) {
-                    accepted = true;
-                    break;
-                }
-            }
-            labels.add(accepted
-                    ? (stat == PluginStat.VOID
-                            ? Component.translatable("gui.appraisal.plugin.stat.void.combined")
-                            : Component.translatable(stat.tooltipKey(), ""))
-                    : Component.empty());
+    private static List<InfiniteBlacklistCategory.Page> blacklistPages() {
+        List<InfiniteBlacklistCategory.Page> pages = new ArrayList<>();
+        // 只索引标签中被禁用的物品，不把全物品注册表展开成鉴定配方。
+        List<ItemStack> blocked = new ArrayList<>();
+        for (Holder<Item> item : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.Items.INFINITE_BLACKLIST)) {
+            blocked.add(new ItemStack(item.value()));
         }
-        return new PluginJeiRecipe(List.of(), new ItemStack(item), labels);
+        int size = InfiniteBlacklistCategory.PAGE_SIZE;
+        for (int start = 0; start < Math.max(1, blocked.size()); start += size) {
+            pages.add(new InfiniteBlacklistCategory.Page(blocked.subList(start, Math.min(start + size, blocked.size()))));
+        }
+        return pages;
+    }
+
+    private static PluginJeiRecipe machinePage(Item item, Set<PluginStat> accepted) {
+        List<Component> left = new ArrayList<>();
+        List<Component> right = new ArrayList<>();
+        // 与 PluginStatPanel 共用参数分组和组内顺序。
+        for (PluginStat stat : PluginStat.values()) {
+            if (!accepted.contains(stat)) continue;
+            List<Component> column = stat.group() == PluginStat.Group.LEFT ? left : right;
+            column.add(switch (stat) {
+                case VOID -> Component.translatable(item == ModItems.MODEL_TRAINER.get()
+                        ? "jei.appraisal.plugin.suppression" : stat.labelKey());
+                case EXPERIENCE_LEARNING -> Component.translatable(stat.tooltipKey());
+                case INFINITE_POSSIBILITY -> Component.translatable(stat.labelKey());
+                default -> Component.translatable(stat.tooltipKey(), "");
+            });
+        }
+        return new PluginJeiRecipe(List.of(), new ItemStack(item), left, right);
     }
 }

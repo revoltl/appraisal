@@ -1,6 +1,7 @@
 package com.ruivo.appraisal.item;
 
 import com.ruivo.appraisal.AppraisalConfig;
+import com.ruivo.appraisal.experience.ExperienceRules;
 import com.ruivo.appraisal.appraisal.AppraisalDrop;
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.appraisal.AppraisalLevels;
@@ -9,6 +10,9 @@ import com.ruivo.appraisal.appraisal.OutputResolver;
 import com.ruivo.appraisal.machine.ToolPluginMenu;
 import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
+import com.ruivo.appraisal.recipe.AppraisalOutput;
+import com.ruivo.appraisal.appraisal.ProbabilityCalculator;
+import com.ruivo.appraisal.plugin.tool.ToolPluginStats;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -67,7 +71,7 @@ public class MagnifyingGlassItem extends Item implements AppraisalTool {
             return InteractionResult.PASS;
         }
 
-        AppraisalRecipe recipe = AppraisalEngine.findRecipe(level, state);
+        AppraisalRecipe recipe = AppraisalEngine.findRecipe(level, state, AppraisalMode.DIRECT);
         if (recipe == null || !recipe.allows(AppraisalMode.DIRECT)) {
             return InteractionResult.PASS;
         }
@@ -96,6 +100,9 @@ public class MagnifyingGlassItem extends Item implements AppraisalTool {
         }
 
         OutputResolver.applyToWorld(serverLevel, pos, drops);
+        if (this instanceof PluginConfigurableTool && ToolPluginStats.general(tool).experienceLearning()) {
+            net.minecraft.world.entity.ExperienceOrb.award(serverLevel, pos.getCenter(), ExperienceRules.appraisalReward(recipe.minLevel()));
+        }
 
         consume(tool, player, recipe);
 
@@ -134,7 +141,22 @@ public class MagnifyingGlassItem extends Item implements AppraisalTool {
     }
 
     protected List<AppraisalDrop> roll(ItemStack tool, AppraisalRecipe recipe, int level, ServerLevel serverLevel) {
-        return AppraisalEngine.roll(recipe, AppraisalMode.DIRECT, level, serverLevel.random);
+        return ProbabilityCalculator.rollWeighted(directPreview(tool, recipe, level).outputs(), serverLevel.random);
+    }
+
+    public record DirectPreview(List<AppraisalOutput> outputs, boolean suppressed, int issue) {}
+
+    /** HUD and direct appraisal use the same level gate, model whitelist and final weights. */
+    public DirectPreview directPreview(ItemStack tool, AppraisalRecipe recipe, int level) {
+        if (!recipe.allows(AppraisalMode.DIRECT) || level < recipe.minLevel()) {
+            return new DirectPreview(List.of(), false, 0);
+        }
+        var stats = this instanceof PluginConfigurableTool configurable
+                ? configurable.toolPluginStats(tool, recipe.input().representativeBlock()) : ToolPluginStats.EMPTY;
+        var plan = AppraisalEngine.prepareModelOutputs(recipe, level, 1.0D, stats.bonusChances(),
+                stats.suppressOthers(), stats.whitelist(), stats.extra(), stats.general().infinitePossibility());
+        var outputs = plan.outputs().stream().filter(o -> o.probability() > 0).toList();
+        return new DirectPreview(outputs, stats.suppressOthers(), outputs.isEmpty() ? plan.issue() : 0);
     }
 
     protected boolean canConsume(ItemStack stack, Player player, AppraisalRecipe recipe) {

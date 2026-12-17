@@ -1,6 +1,7 @@
 package com.ruivo.appraisal.registry;
 
 import com.ruivo.appraisal.AppraisalMod;
+import com.ruivo.appraisal.item.AppraiserGoggles;
 import com.ruivo.appraisal.item.AppraisalMachineItem;
 import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.item.DecayGeneratorItem;
@@ -8,6 +9,7 @@ import com.ruivo.appraisal.item.ElectricScannerItem;
 import com.ruivo.appraisal.item.ExperienceDataCardItem;
 import com.ruivo.appraisal.item.LavaGeneratorItem;
 import com.ruivo.appraisal.item.ModelTrainerItem;
+import com.ruivo.appraisal.item.PluginBoxItem;
 import com.ruivo.appraisal.item.NeutronGuideTowerItem;
 import com.ruivo.appraisal.plugin.ModelFamily;
 import com.ruivo.appraisal.plugin.ModelPluginItem;
@@ -16,17 +18,37 @@ import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStat;
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+import java.util.Map;
 
 public final class ModItems {
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(AppraisalMod.MOD_ID);
+    private static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
+            DeferredRegister.create(Registries.ARMOR_MATERIAL, AppraisalMod.MOD_ID);
+
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GOGGLES_MATERIAL =
+            ARMOR_MATERIALS.register("appraiser_goggles", () -> new ArmorMaterial(
+                    Map.of(ArmorItem.Type.HELMET, 3), 15, SoundEvents.ARMOR_EQUIP_NETHERITE,
+                    () -> Ingredient.of(Items.NETHERITE_INGOT), List.of(AppraiserGoggles.LAYER), 0, 0));
 
     public static final DeferredItem<MagnifyingGlassItem> MAGNIFYING_GLASS = ITEMS.register(
             "magnifying_glass",
@@ -44,13 +66,11 @@ public final class ModItems {
                     .component(ModDataComponents.SCANNER_ENERGY.get(), 0))
     );
 
-    public static final DeferredItem<Item> INSIGHT_ORB = ITEMS.registerSimpleItem("insight_orb");
-
-    public static final DeferredItem<Item> URANIUM_TITANIUM_THALLIUM = ITEMS.registerSimpleItem(
-            "uranium_titanium_thallium");
-
-    public static final DeferredItem<Item> PLUTONIUM_TITANIUM_THALLIUM = ITEMS.registerSimpleItem(
-            "plutonium_titanium_thallium");
+    public static final DeferredItem<BlockDataCardItem> BLOCK_DATA_CARD = ITEMS.register(
+            "block_data_card",
+            () -> new BlockDataCardItem(new Item.Properties()
+                    .stacksTo(1)
+                    .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
 
     public static final DeferredItem<Item> EXPERIENCE_DATA_CARD = ITEMS.register(
             "experience_data_card",
@@ -58,15 +78,35 @@ public final class ModItems {
                     .stacksTo(1)
                     .component(ModDataComponents.STORED_EXPERIENCE.get(), 0)));
 
-    public static final DeferredItem<BlockDataCardItem> BLOCK_DATA_CARD = ITEMS.register(
-            "block_data_card",
-            () -> new BlockDataCardItem(new Item.Properties()
-                    .stacksTo(1)
-                    .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
+    public static final DeferredItem<AppraiserGoggles> APPRAISER_GOGGLES = ITEMS.register(
+            "appraiser_goggles", () -> new AppraiserGoggles(new Item.Properties()
+                    .durability(ArmorItem.Type.HELMET.getDurability(37)).fireResistant()));
+
+    public static final DeferredItem<Item> INSIGHT_ORB = ITEMS.registerSimpleItem("insight_orb");
+
+    public static final DeferredItem<Item> BLACK_HOLE_ORB = ITEMS.registerSimpleItem("black_hole_orb");
+
+    public static final DeferredItem<Item> PLUTONIUM_TITANIUM_THALLIUM = ITEMS.registerSimpleItem(
+            "plutonium_titanium_thallium", new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(10).saturationModifier(0.4F)
+                    .effect(() -> new MobEffectInstance(MobEffects.POISON, 600, 3), 1F)
+                    .effect(() -> new MobEffectInstance(MobEffects.WITHER, 600, 1), 1F)
+                    .effect(() -> new MobEffectInstance(MobEffects.GLOWING, 600), 1F).build()));
+
+    public static final DeferredItem<Item> URANIUM_TITANIUM_THALLIUM = ITEMS.registerSimpleItem(
+            "uranium_titanium_thallium", new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(5).saturationModifier(0.25F)
+                    .effect(() -> new MobEffectInstance(MobEffects.POISON, 600, 2), 1F)
+                    .effect(() -> new MobEffectInstance(MobEffects.GLOWING, 600), 1F).build()));
 
     public static final DeferredItem<BlockItem> APPRAISAL_MACHINE = ITEMS.register(
             "appraisal_machine",
             () -> new AppraisalMachineItem(ModBlocks.APPRAISAL_MACHINE.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<BlockItem> MODEL_TRAINER = ITEMS.register(
+            "model_trainer",
+            () -> new ModelTrainerItem(ModBlocks.MODEL_TRAINER.get(), new Item.Properties())
     );
 
     public static final DeferredItem<BlockItem> NEUTRON_GUIDE_TOWER = ITEMS.register(
@@ -79,15 +119,18 @@ public final class ModItems {
             () -> new DecayGeneratorItem(ModBlocks.DECAY_GENERATOR.get(), new Item.Properties())
     );
 
-    public static final DeferredItem<BlockItem> MODEL_TRAINER = ITEMS.register(
-            "model_trainer",
-            () -> new ModelTrainerItem(ModBlocks.MODEL_TRAINER.get(), new Item.Properties())
-    );
-
     public static final DeferredItem<BlockItem> LAVA_GENERATOR = ITEMS.register(
             "lava_generator",
             () -> new LavaGeneratorItem(ModBlocks.LAVA_GENERATOR.get(), new Item.Properties())
     );
+
+    public static final DeferredItem<BlockItem> PLUGIN_BOX = ITEMS.register(
+            "plugin_box",
+            () -> new PluginBoxItem(ModBlocks.PLUGIN_BOX.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<BlockItem> SHARING_TOWER = ITEMS.register(
+            "plugin_sharing_tower", () -> new BlockItem(ModBlocks.SHARING_TOWER.get(), new Item.Properties()));
 
     public static final DeferredItem<PluginItem> BLANK_PLUGIN = ITEMS.register(
             "blank_plugin",
@@ -114,6 +157,20 @@ public final class ModItems {
                     .put(PluginStat.ENERGY_CONSUMPTION, 0.8D)
                     .build());
 
+    public static final DeferredItem<PluginItem> COOLANT_PLUGIN = registerPlugin(
+            "coolant_plugin", PluginSpec.builder()
+                    .put(PluginStat.PRODUCT_CHANCE, 0.05D)
+                    .put(PluginStat.APPRAISAL_SPEED, 0.05D)
+                    .put(PluginStat.COOLANT_CONSUMPTION, 0.01D)
+                    .build(), 4);
+
+    public static final DeferredItem<PluginItem> PARALLEL_PLUGIN = registerPlugin(
+            "parallel_plugin", PluginSpec.builder()
+                    .put(PluginStat.PARALLEL_THREADS, 1.0D)
+                    .put(PluginStat.ENERGY_CONSUMPTION, 0.9D)
+                    .installLimit(3)
+                    .build());
+
     public static final DeferredItem<PluginItem> ENERGY_SAVING_PLUGIN = registerPlugin(
             "energy_saving_plugin", PluginSpec.builder()
                     .put(PluginStat.ENERGY_CONSUMPTION, -0.5D)
@@ -135,13 +192,6 @@ public final class ModItems {
                     .put(PluginStat.GENERATOR_EFFICIENCY, 1.0D)
                     .build());
 
-    public static final DeferredItem<PluginItem> COOLANT_PLUGIN = registerPlugin(
-            "coolant_plugin", PluginSpec.builder()
-                    .put(PluginStat.PRODUCT_CHANCE, 0.05D)
-                    .put(PluginStat.APPRAISAL_SPEED, 0.05D)
-                    .put(PluginStat.COOLANT_CONSUMPTION, 0.01D)
-                    .build(), 4);
-
     public static final DeferredItem<PluginItem> STACKING_PLUGIN = registerPlugin(
             "stacking_plugin", PluginSpec.builder()
                     .put(PluginStat.STACK_SIZE, 4.0D)
@@ -151,6 +201,17 @@ public final class ModItems {
     public static final DeferredItem<PluginItem> VOID_PLUGIN = registerPlugin(
             "void_plugin", PluginSpec.builder()
                     .put(PluginStat.VOID, 1.0D)
+                    .installLimit(1)
+                    .build());
+
+    public static final DeferredItem<PluginItem> EXPERIENCE_PLUGIN = registerPlugin(
+            "experience_plugin", PluginSpec.builder().put(PluginStat.EXPERIENCE_LEARNING, 1.0D).installLimit(1).build());
+
+    public static final DeferredItem<PluginItem> INFINITE_PLUGIN = registerPlugin(
+            "infinite_plugin", PluginSpec.builder()
+                    .put(PluginStat.APPRAISAL_LEVEL, 1.0D)
+                    .put(PluginStat.ENERGY_CONSUMPTION, 1.0D)
+                    .put(PluginStat.INFINITE_POSSIBILITY, 1.0D)
                     .installLimit(1)
                     .build());
 
@@ -202,6 +263,7 @@ public final class ModItems {
     }
 
     public static void register(IEventBus modBus) {
+        ARMOR_MATERIALS.register(modBus);
         ITEMS.register(modBus);
     }
 }
