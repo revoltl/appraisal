@@ -14,7 +14,7 @@ The appraisal system has two modes: direct appraisal and advanced appraisal.
 
 Direct appraisal uses your appraisal level to decide which blocks and outputs you can reach. If your level is too low, some blocks cannot be appraised, and some of their outputs will not appear. You can raise your level with enchantments, potions, and better appraisal tools, unlocking higher-tier recipes step by step.
 
-![Appraisal probabilities](docs/readme/advanced_appraisal.jpg)
+![Appraisal probabilities](docs/readme/advanced_appraisal.png)
 
 ## Direct Appraisal
 
@@ -24,7 +24,11 @@ Direct appraisal is the manual path. Right-click a block with a magnifying glass
 
 Advanced appraisal is the automated path and requires machines. Each output is rolled independently, so a single appraisal can yield several materials at once, and a high enough probability can produce extra copies. The appraisal machine uses this mode by default, which makes it suitable for automated production lines.
 
-![Appraisal machine](docs/readme/appraisal_machine.jpg)
+![Appraisal machine](docs/readme/appraisal_machine.png)
+
+With three Parallel Plugins, one machine can appraise stone, deepslate, netherrack and end stone at the same time.
+
+![Appraisal Machine with four independent inputs](docs/readme/appraisal_GUI.png)
 
 With modern Minecraft versions and KubeJS, writing appraisal recipes is straightforward.
 

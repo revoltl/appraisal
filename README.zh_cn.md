@@ -14,7 +14,7 @@
 
 直接鉴定模式下，等级决定玩家能接触到的产物。等级不够时，无法鉴定一些方块，或者无法鉴定出该方块下的产物。玩家可以通过附魔、药水和更好的鉴定工具提升等级，逐步解锁更高等级的配方。
 
-![鉴定概率](docs/readme/advanced_appraisal.jpg)
+![鉴定概率](docs/readme/advanced_appraisal.png)
 
 ## 直接鉴定
 
@@ -24,7 +24,11 @@
 
 进阶鉴定也就是自动化鉴定，需要靠机器完成。每个产物独立判定，一次鉴定可以同时得到多种材料，概率足够高时还能多产出一份。鉴定机默认使用这种方式，适合接入自动化生产线。
 
-![鉴定机](docs/readme/appraisal_machine.jpg)
+![鉴定机](docs/readme/appraisal_machine.png)
+
+装上三个并行插件，一台鉴定机就能同时鉴定石头、深板岩、下界岩和末地石。
+
+![鉴定机的四个并行输入槽](docs/readme/appraisal_GUI.png)
 
 在高版本和 KubeJS 的加持下，写配方轻而易举呀！
 
