@@ -6,13 +6,12 @@ import com.ruivo.appraisal.appraisal.AppraisalDrop;
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.appraisal.AppraisalMode;
 import com.ruivo.appraisal.appraisal.ProbabilityCalculator;
-import com.ruivo.appraisal.plugin.ModelPluginItem;
+import com.ruivo.appraisal.plugin.ModelEffects;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.recipe.AppraisalOutput;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModBlockEntities;
-import com.ruivo.appraisal.training.TrainingResults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,7 +31,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -41,11 +39,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 鉴定机方块实体。
@@ -365,7 +361,10 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
                 lane.blocked = true;
                 continue;
             }
-            lane.duration = plan.duration();
+            if (lane.duration != plan.duration()) {
+                lane.progress = WorkCost.rescale(lane.progress, lane.duration, plan.duration());
+                lane.duration = plan.duration();
+            }
             int cost = WorkCost.energyAt(plan.totalEnergy(), lane.duration, lane.progress);
             expectedEnergyPerTick = (int) Math.min(Integer.MAX_VALUE, (long) expectedEnergyPerTick + cost);
             expectedCoolantPerInterval += coolantCost;
@@ -420,14 +419,14 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
      * 汇总九个插件槽的参数。只在插件或存档变化后重算。
      */
     public PluginStats pluginStats() {
-        if (cachedStats == null) {
-            List<ItemStack> stacks = new java.util.ArrayList<>(PLUGIN_COUNT);
-            for (int i = PLUGIN_START; i < PLUGIN_END; i++) {
-                stacks.add(inventory.getStackInSlot(i));
-            }
-            cachedStats = aggregatePlugins(stacks);
-        }
+        if (cachedStats == null) cachedStats = aggregatePlugins(localPlugins());
         return cachedStats;
+    }
+
+    private List<ItemStack> localPlugins() {
+        var stacks = new ArrayList<ItemStack>(PLUGIN_COUNT);
+        for (int i = PLUGIN_START; i < PLUGIN_END; i++) stacks.add(inventory.getStackInSlot(i));
+        return stacks;
     }
 
     private void resetConsumption() {
@@ -438,40 +437,10 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     }
 
     private WorkPlan prepare(AppraisalRecipe recipe, int levelValue, PluginStats stats) {
-        Map<Item, Double> bonusChances = new HashMap<>();
-        Set<Item> whitelist = new HashSet<>();
-        // 只有带标记且匹配当前配方的模型才能引入额外产物。
-        Map<Item, Double> extra = new LinkedHashMap<>();
-        boolean suppressOthers = false;
-        ResourceLocation trainedBlock = null;
-        for (int index = PLUGIN_START; index < PLUGIN_END; index++) {
-            ItemStack pluginStack = inventory.getStackInSlot(index);
-            if (!(pluginStack.getItem() instanceof ModelPluginItem)) {
-                continue;
-            }
-            if (trainedBlock == null) {
-                trainedBlock = BuiltInRegistries.BLOCK.getKey(recipe.input().representativeBlock());
-            }
-            var model = TrainingResults.model(pluginStack);
-            Map<ResourceLocation, Double> trained = model.entries().get(trainedBlock);
-            if (trained != null) {
-                for (Map.Entry<ResourceLocation, Double> entry : trained.entrySet()) {
-                    Item item = BuiltInRegistries.ITEM.get(entry.getKey());
-                    if (item == Items.AIR || !Double.isFinite(entry.getValue())) continue;
-                    bonusChances.merge(item, entry.getValue(), Double::sum);
-                    whitelist.add(item);
-                    if (model.infinite() && entry.getValue() > 0) {
-                        extra.merge(item, entry.getValue(), Double::sum);
-                    }
-                }
-            }
-            if (model.suppress()) {
-                suppressOthers = true;
-            }
-        }
-
+        var effects = ModelEffects.collect(recipe.input().representativeBlock(), localPlugins());
         var plan = AppraisalEngine.prepareModelOutputs(recipe, levelValue, stats.chanceMultiplier(),
-                bonusChances, suppressOthers, whitelist, extra, stats.infinitePossibility());
+                effects.bonusChances(), effects.suppressOthers(), effects.whitelist(), effects.extra(),
+                stats.infinitePossibility());
         List<AppraisalOutput> outputs = plan.outputs();
         int issue = plan.issue();
         Map<Item, Integer> capacities = new HashMap<>();
@@ -564,7 +533,9 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        var tag = new CompoundTag();
+        tag.put("display", displayStack.saveOptional(registries));
+        return tag;
     }
 
     @Nullable
@@ -573,9 +544,29 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    // Never overwrite slots mirrored by an open menu when a render update arrives.
+    private ItemStack displayStack = ItemStack.EMPTY;
+
+    public ItemStack displayStack() {
+        return displayStack;
+    }
+
+    private ItemStack firstInput() {
+        for (int i = 0; i < MAX_THREADS; i++) {
+            ItemStack stack = inventory.getStackInSlot(inputSlot(i));
+            if (!stack.isEmpty()) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
     private void sync() {
-        if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && level.isClientSide) return;
+        ItemStack next = firstInput();
+        if (ItemStack.isSameItemSameComponents(displayStack, next)) return;
+        displayStack = next.copyWithCount(1);
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
     }
 
@@ -646,7 +637,6 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     public void cycleFaceConfig(int index) {
         faceConfig[index] = (faceConfig[index] + 1) % 3;
         setChanged();
-        sync();
     }
 
     public int getRedstoneMode() {
@@ -656,7 +646,6 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     public void setRedstoneMode(int mode) {
         redstoneMode = Math.max(0, Math.min(2, mode));
         setChanged();
-        sync();
     }
 
     public AutomationHandler getAutomationHandler() {
@@ -797,12 +786,17 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        if (tag.contains("display")) {
+            displayStack = ItemStack.parseOptional(registries, tag.getCompound("display"));
+            return;
+        }
         super.loadAdditional(tag, registries);
         if (tag.contains("inventory")) {
             CompoundTag saved = tag.getCompound("inventory").copy();
             saved.putInt("Size", SLOT_COUNT);
             inventory.deserializeNBT(registries, saved);
         }
+        displayStack = firstInput().copyWithCount(1);
         if (tag.contains("energy")) {
             energy.deserializeNBT(registries, tag.get("energy"));
         }

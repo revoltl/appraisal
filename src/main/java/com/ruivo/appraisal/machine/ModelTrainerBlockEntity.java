@@ -20,9 +20,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -34,12 +31,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -120,9 +115,6 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             if (slot == SLOT_TARGET) {
                 recipeDirty = true;
             }
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
-            }
         }
     };
 
@@ -143,12 +135,37 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
 
     @Nullable
     private Plan plan;
+    private boolean planDirty;
+    @Nullable private CompoundTag savedPlan;
 
     private record Entry(Item item, int count, double multiplier) {
     }
 
     private record Plan(Block block, ModelPluginItem model, boolean infinite, Map<Item, Integer> counts,
-                        List<Entry> entries, int experienceCost, int duration, int totalCount) {
+                        List<Entry> entries, int experienceCost, int duration, int energyPerTick,
+                        double coolantFraction, boolean suppress, boolean learning) {
+        // Persist effective terms only. Transfer, capacity and solar changes are harmless.
+        CompoundTag terms() {
+            var tag = new CompoundTag();
+            tag.putString("block", BuiltInRegistries.BLOCK.getKey(block).toString());
+            tag.putString("model", BuiltInRegistries.ITEM.getKey(model).toString());
+            tag.putBoolean("infinite", infinite);
+            tag.putBoolean("suppress", suppress);
+            tag.putBoolean("learning", learning);
+            tag.putInt("xp", experienceCost);
+            tag.putInt("duration", duration);
+            tag.putInt("energy", energyPerTick);
+            tag.putDouble("coolant", coolantFraction);
+            var samples = new CompoundTag();
+            for (Entry entry : entries) {
+                var sample = new CompoundTag();
+                sample.putInt("count", entry.count());
+                sample.putDouble("bonus", entry.multiplier());
+                samples.put(BuiltInRegistries.ITEM.getKey(entry.item()).toString(), sample);
+            }
+            tag.put("samples", samples);
+            return tag;
+        }
     }
 
     public ModelTrainerBlockEntity(BlockPos pos, BlockState state) {
@@ -178,7 +195,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         energy.addEnergy(solarPanel.generate(stats, level, pos, energy.getMaxEnergyStored() - energy.getEnergyStored()));
 
         if (!training) {
-            if (previewDirty || (cachedRecipe != null && recipeEpoch != RecipeEpoch.current())) {
+            if (previewDirty || (cachedTargetState != null && recipeEpoch != RecipeEpoch.current())) {
                 updatePreview(stats);
                 previewDirty = false;
             }
@@ -187,30 +204,34 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             return;
         }
 
-        Plan current = plan;
-        if (current == null) {
-            current = buildPlan(stats);
-            if (current == null) {
+        AppraisalRecipe recipe = currentRecipe();
+        if (recipe == null || getAppraisalLevel() < recipe.minLevel()) {
+            cancelTraining();
+            return;
+        }
+        if (plan == null || planDirty) {
+            Plan rebuilt = buildPlan(stats);
+            // Never carry paid ticks into a different job. Legacy saves have no terms.
+            if (rebuilt == null || (plan != null && !plan.equals(rebuilt))
+                    || (savedPlan != null && !savedPlan.equals(rebuilt.terms()))) {
                 cancelTraining();
                 return;
             }
-            plan = current;
-            progressTotal = current.duration();
-            if (progress > progressTotal) {
-                progress = progressTotal;
-            }
+            progress = WorkCost.rescale(progress, progressTotal, rebuilt.duration());
+            plan = rebuilt;
+            savedPlan = null;
+            planDirty = false;
+            progressTotal = rebuilt.duration();
+            requiredLevel = recipe.minLevel();
         }
-
-        AppraisalRecipe recipe = currentRecipe();
-        if (recipe == null || getAppraisalLevel() < recipe.minLevel()
-                || !planStillValid(current, recipe)) {
+        Plan current = plan;
+        if (!planStillValid(current, recipe)) {
             cancelTraining();
             return;
         }
 
         int duration = current.duration();
-        int totalCount = Math.max(1, current.totalCount());
-        int perTick = expectedEnergyPerTick(recipe, stats, duration, totalCount);
+        int perTick = current.energyPerTick();
         int coolantCost = coolantCost(stats);
         int coolantInterval = coolantInterval();
         boolean coolantTick = WorkCost.coolantDue(coolantWorkTicks, coolantInterval);
@@ -277,8 +298,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             return;
         }
         previewDuration = preview.duration();
-        previewEnergyPerTick = expectedEnergyPerTick(recipe, stats,
-                preview.duration(), preview.totalCount());
+        previewEnergyPerTick = preview.energyPerTick();
         previewCoolantPerInterval = coolantCost(stats);
     }
 
@@ -336,9 +356,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             AppraisalRecipe recipe = currentRecipe();
             if (recipe != null) {
                 PluginStats stats = pluginStats();
-                int duration = Math.max(1, current.duration());
-                int totalCount = Math.max(1, current.totalCount());
-                int perTick = expectedEnergyPerTick(recipe, stats, duration, totalCount);
+                int perTick = current.energyPerTick();
                 if (perTick > 0 && energy.getEnergyStored() < perTick) {
                     return STATUS_NO_ENERGY;
                 }
@@ -400,6 +418,8 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             return false;
         }
         plan = built;
+        savedPlan = null;
+        planDirty = false;
         training = true;
         progress = 0;
         progressTotal = built.duration();
@@ -461,7 +481,8 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
                 AppraisalConfig.MODEL_TRAINER_TRAINING_TIME.get() / stats.speedMultiplier()));
         int totalCount = entries.stream().mapToInt(Entry::count).sum();
         return new Plan(recipe.input().representativeBlock(), modelPlugin, stats.infinitePossibility(),
-                counts, entries, cost, duration, totalCount);
+                counts, entries, cost, duration, expectedEnergyPerTick(recipe, stats, duration, totalCount),
+                stats.coolantFraction(), stats.voidEnabled(), stats.experienceLearning());
     }
 
     private Map<Item, Integer> countTrainable(ItemStack card, AppraisalRecipe recipe, int level) {
@@ -576,18 +597,14 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
                 results.put(BuiltInRegistries.ITEM.getKey(entry.item()), entry.multiplier());
             }
             TrainingResults.write(pluginStack, plan.block(), results,
-                    pluginStats().voidEnabled(), plan.infinite());
-            if (pluginStats().experienceLearning()) learn(ExperienceRules.trainingBase(plan.counts().size()) / 5);
+                    plan.suppress(), plan.infinite());
+            if (plan.learning()) learn(ExperienceRules.trainingBase(plan.counts().size()) / 5);
             if (level != null) {
                 ModelPluginItem modelPlugin = (ModelPluginItem) pluginStack.getItem();
                 String nameKey = ModelNames.random(modelPlugin.family(), level.random);
                 var customName = Component.translatable("model.appraisal.named",
                         Component.translatable(nameKey));
-                var nameColor = modelPlugin.nameColor();
-                if (nameColor != null) {
-                    customName = customName.withStyle(nameColor);
-                }
-                customName = customName.withStyle(style -> style.withItalic(false));
+                customName.withColor(modelPlugin.nameColor()).withStyle(style -> style.withItalic(false));
                 pluginStack.set(DataComponents.CUSTOM_NAME, customName);
             }
         }
@@ -621,6 +638,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         training = false;
         progress = 0;
         plan = null;
+        savedPlan = null;
         previewDirty = true;
         setChanged();
     }
@@ -635,6 +653,8 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         }
         BlockState state = blockItem.getBlock().defaultBlockState();
         if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedTargetState != state) {
+            previewDirty = true;
+            planDirty = true;
             cachedRecipe = AppraisalEngine.findRecipe(level, state);
             cachedTargetState = state;
             recipeDirty = false;
@@ -652,6 +672,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     }
 
     @Override void invalidatePlugins() {
+        planDirty = true;
         cachedStats = null;
         previewDirty = true;
     }
@@ -749,6 +770,8 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         coolant.writeToNBT(registries, coolantTag);
         tag.put("coolant", coolantTag);
         tag.putBoolean("training", training);
+        if (training && plan != null) tag.put("trainingTerms", plan.terms());
+        else if (training && savedPlan != null) tag.put("trainingTerms", savedPlan.copy());
         tag.putInt("progress", progress);
         tag.putInt("coolantWorkTicks", coolantWorkTicks);
         tag.putInt("progressTotal", progressTotal);
@@ -778,20 +801,12 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             coolant.readFromNBT(registries, tag.getCompound("coolant"));
         }
         training = tag.getBoolean("training");
+        savedPlan = training && tag.contains("trainingTerms") ? tag.getCompound("trainingTerms").copy() : null;
+        planDirty = true;
         progress = tag.getInt("progress");
         coolantWorkTicks = Math.max(0, tag.getInt("coolantWorkTicks"));
         progressTotal = tag.getInt("progressTotal");
         requiredLevel = tag.getInt("requiredLevel");
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
     }
 
     private final class MachineEnergyStorage extends EnergyStorage {

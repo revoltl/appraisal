@@ -32,7 +32,12 @@
   "integrations": [
     "alltheores",
     "rftoolsbase",
-    "mysticalagriculture"
+    "mysticalagriculture",
+    "allthemodium",
+    "bigreactors",
+    "draconicevolution",
+    "oritech",
+    "silentgear"
   ],
   "modes": [
     "direct",

@@ -209,6 +209,10 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        if (tag.contains("displayItems")) {
+            inventory.deserializeNBT(registries, tag.getCompound("displayItems"));
+            return;
+        }
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         int[] savedProgress = tag.getIntArray("progress");
@@ -231,6 +235,8 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        var tag = new CompoundTag();
+        tag.put("displayItems", inventory.serializeNBT(registries));
+        return tag;
     }
 }

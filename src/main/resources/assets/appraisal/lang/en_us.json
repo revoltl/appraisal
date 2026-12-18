@@ -15,7 +15,7 @@
   "jei.appraisal.coolant.category": "Coolant Efficiency",
   "jei.appraisal.coolant.efficiency": "%s (%s)",
   "jei.appraisal.weight": "Appraisal weight: %s",
-  "jei.appraisal.direct": "Direct (all unlocked): %s%%",
+  "jei.appraisal.direct": "Direct: %s%%",
   "jei.appraisal.advanced": "Advanced appraisal: %s%%",
   "jei.appraisal.time": "Appraisal time: %s ticks",
   "jei.appraisal.total_energy": "Machine energy total: %s FE",

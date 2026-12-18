@@ -293,7 +293,7 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
                                 menu.getData(AppraisalMachineMenu.DATA_ENERGY),
                                 menu.getData(AppraisalMachineMenu.DATA_ENERGY_MAX)),
                         Component.translatable("gui.appraisal.energy.transfer",
-                                menu.getMachine().getEnergyTransfer()),
+                                menu.getData(AppraisalMachineMenu.DATA_TRANSFER)),
                         Component.translatable("gui.appraisal.energy.expected",
                                 menu.getData(AppraisalMachineMenu.DATA_ENERGY_EXPECTED)),
                         Component.translatable("gui.appraisal.energy.current",

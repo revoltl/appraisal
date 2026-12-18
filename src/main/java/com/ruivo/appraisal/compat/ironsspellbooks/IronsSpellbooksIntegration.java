@@ -16,13 +16,13 @@ public final class IronsSpellbooksIntegration extends OreIntegration {
     public IronsSpellbooksIntegration() {
         super("irons_spellbooks", OutputKind.BLOCK, Map.of(
                 Blocks.STONE, List.of(
-                        new OreEntry("irons_spellbooks:mithril_ore", 6D, 3)
+                        new OreEntry("irons_spellbooks:mithril_ore", 2D, 3)
                 ),
                 Blocks.DEEPSLATE, List.of(
-                        new OreEntry("irons_spellbooks:deepslate_mithril_ore", 6D, 3)
+                        new OreEntry("irons_spellbooks:deepslate_mithril_ore", 3D, 3)
                 ),
                 Blocks.NETHERRACK, List.of(
-                        new OreEntry("irons_spellbooks:arcane_debris", 3D, 2)
+                        new OreEntry("irons_spellbooks:arcane_debris", 1D, 2)
                 )
         ));
     }

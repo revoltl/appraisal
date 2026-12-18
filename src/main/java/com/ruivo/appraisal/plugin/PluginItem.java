@@ -1,6 +1,5 @@
 package com.ruivo.appraisal.plugin;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -11,13 +10,13 @@ import net.minecraft.world.item.ItemStack;
 public class PluginItem extends Item {
 
     private final PluginSpec spec;
-    private final ChatFormatting nameColor;
+    private final Integer nameColor;
 
     public PluginItem(Properties properties, PluginSpec spec) {
         this(properties, spec, null);
     }
 
-    public PluginItem(Properties properties, PluginSpec spec, ChatFormatting nameColor) {
+    public PluginItem(Properties properties, PluginSpec spec, Integer nameColor) {
         super(properties);
         this.spec = spec;
         this.nameColor = nameColor;
@@ -31,7 +30,7 @@ public class PluginItem extends Item {
         return spec.installLimit();
     }
 
-    public ChatFormatting nameColor() {
+    public Integer nameColor() {
         return nameColor;
     }
 
@@ -41,6 +40,6 @@ public class PluginItem extends Item {
         if (nameColor == null) {
             return name;
         }
-        return name.copy().withStyle(nameColor);
+        return name.copy().withColor(nameColor);
     }
 }

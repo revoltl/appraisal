@@ -460,6 +460,13 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        if (tag.contains("displayItems")) {
+            inventory.deserializeNBT(registries, tag.getCompound("displayItems"));
+            hot.readFromNBT(registries, tag.getCompound("hot"));
+            coolant.readFromNBT(registries, tag.getCompound("coolant"));
+            working = tag.getBoolean("working");
+            return;
+        }
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         inventory.clampSlot(SLOT_CENTER, STONE_DISPLAY_MAX);
@@ -490,7 +497,16 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        var tag = new CompoundTag();
+        tag.put("displayItems", inventory.serializeNBT(registries));
+        var hotTag = new CompoundTag();
+        hot.writeToNBT(registries, hotTag);
+        tag.put("hot", hotTag);
+        var coolantTag = new CompoundTag();
+        coolant.writeToNBT(registries, coolantTag);
+        tag.put("coolant", coolantTag);
+        tag.putBoolean("working", working);
+        return tag;
     }
 
     @Override void sharingChanged() { inventory.invalidateStats(); }

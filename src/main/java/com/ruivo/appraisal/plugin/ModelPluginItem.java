@@ -22,7 +22,7 @@ public class ModelPluginItem extends PluginItem {
     private final ModelFamily family;
     private final double modelStrength;
 
-    public ModelPluginItem(Properties properties, PluginSpec spec, ChatFormatting nameColor,
+    public ModelPluginItem(Properties properties, PluginSpec spec, int nameColor,
                            ModelFamily family, double modelStrength) {
         super(properties, spec, nameColor);
         this.family = family;

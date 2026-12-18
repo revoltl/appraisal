@@ -16,21 +16,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
  * 鉴定统一入口。世界交互与机器加工都经由这里取配方和结算。
  *
- * <p>取到配方后会经过内置联动增补，结果按配方对象缓存。配方重载后旧对象被回收，
- * 缓存自动失效。</p>
+ * <p>取到配方后会经过内置联动增补，结果按配方对象缓存。标签更新时主动清空缓存。</p>
  */
 public final class AppraisalEngine {
 
     private static final Map<AppraisalRecipe, AppraisalRecipe> AUGMENTED =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            Collections.synchronizedMap(new IdentityHashMap<>());
+
+    public static void invalidateIntegrations() {
+        AUGMENTED.clear();
+    }
 
     private AppraisalEngine() {
     }
@@ -39,6 +42,7 @@ public final class AppraisalEngine {
      * 对配方执行全部内置联动，同一份配方只计算一次。
      */
     public static AppraisalRecipe augment(AppraisalRecipe recipe) {
+        if (recipe.integrations().isEmpty()) return recipe;
         return AUGMENTED.computeIfAbsent(recipe, Integrations::augment);
     }
 

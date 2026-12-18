@@ -1,24 +1,14 @@
 package com.ruivo.appraisal;
 
 import com.mojang.logging.LogUtils;
+import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.appraisal.AppraisalLevels;
 import com.ruivo.appraisal.brewing.MendeleevBrewing;
 import com.ruivo.appraisal.client.ClientSetup;
 import com.ruivo.appraisal.command.AppraisalCommands;
 import com.ruivo.appraisal.compat.CuriosGogglesCompat;
 import com.ruivo.appraisal.compat.Integrations;
-import com.ruivo.appraisal.compat.actuallyadditions.ActuallyAdditionsIntegration;
-import com.ruivo.appraisal.compat.ae2.AppliedEnergisticsIntegration;
-import com.ruivo.appraisal.compat.alltheores.AllTheOresIntegration;
-import com.ruivo.appraisal.compat.create.CreateIntegration;
 import com.ruivo.appraisal.compat.ftbultimine.FTBUltimineCompat;
-import com.ruivo.appraisal.compat.immersiveengineering.ImmersiveEngineeringIntegration;
-import com.ruivo.appraisal.compat.ironsspellbooks.IronsSpellbooksIntegration;
-import com.ruivo.appraisal.compat.mekanism.MekanismIntegration;
-import com.ruivo.appraisal.compat.modernindustrialization.ModernIndustrializationIntegration;
-import com.ruivo.appraisal.compat.mysticalagriculture.MysticalAgricultureIntegration;
-import com.ruivo.appraisal.compat.powah.PowahIntegration;
-import com.ruivo.appraisal.compat.rftools.RFToolsIntegration;
 import com.ruivo.appraisal.item.ScannerEnergyStorage;
 import com.ruivo.appraisal.item.AppraiserGoggles;
 import com.ruivo.appraisal.machine.AppraisalMachineBlockEntity;
@@ -106,6 +96,8 @@ public final class AppraisalMod {
         NeoForge.EVENT_BUS.addListener(MendeleevBrewing::register);
         NeoForge.EVENT_BUS.addListener(PluginTooltipHandler::onTooltip);
         NeoForge.EVENT_BUS.addListener(AppraisalMod::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.TagsUpdatedEvent.class,
+                event -> AppraisalEngine.invalidateIntegrations());
 
         boolean hasCurios = ModList.get().isLoaded("curios");
         if (hasCurios) {
@@ -120,41 +112,7 @@ public final class AppraisalMod {
             container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         }
 
-        if (ModList.get().isLoaded("alltheores")) {
-            Integrations.register(new AllTheOresIntegration());
-        }
-        if (ModList.get().isLoaded("mekanism")) {
-            // 两个模组的同种矿石共享 c:ores 标签，后注册的一方会被标签去重跳过。
-            Integrations.register(new MekanismIntegration());
-        }
-        if (ModList.get().isLoaded("create")) {
-            Integrations.register(new CreateIntegration());
-        }
-        if (ModList.get().isLoaded("actuallyadditions")) {
-            Integrations.register(new ActuallyAdditionsIntegration());
-        }
-        if (ModList.get().isLoaded("ae2")) {
-            Integrations.register(new AppliedEnergisticsIntegration());
-        }
-        if (ModList.get().isLoaded("immersiveengineering")) {
-            Integrations.register(new ImmersiveEngineeringIntegration());
-        }
-        if (ModList.get().isLoaded("powah")) {
-            Integrations.register(new PowahIntegration());
-        }
-        if (ModList.get().isLoaded("modern_industrialization")) {
-            Integrations.register(new ModernIndustrializationIntegration());
-        }
-        if (ModList.get().isLoaded("rftoolsbase")) {
-            Integrations.register(new RFToolsIntegration());
-        }
-        if (ModList.get().isLoaded("mysticalagriculture")) {
-            Integrations.register(new MysticalAgricultureIntegration());
-        }
-        if (ModList.get().isLoaded("irons_spellbooks")) {
-            Integrations.register(new IronsSpellbooksIntegration());
-        }
-
+        Integrations.registerAll();
         FTBUltimineCompat.init();
 
         container.registerConfig(ModConfig.Type.COMMON, AppraisalConfig.SPEC, "appraisal-common.toml");

@@ -12,6 +12,12 @@ final class WorkCost {
         return ((coolantDue(worked, interval) ? 0 : worked) + 1) % interval;
     }
 
+    // Keep completed work when speed changes. Round down so repeated switches cannot earn free ticks.
+    static int rescale(int progress, int oldDuration, int newDuration) {
+        if (oldDuration <= 0 || progress <= 0) return 0;
+        return (int) (Math.min(progress, oldDuration - 1L) * newDuration / oldDuration);
+    }
+
     static int energyAt(int total, int duration, int progress) {
         int tick = Math.clamp(progress, 0, duration - 1);
         long previous = (long) total * tick;

@@ -9,7 +9,7 @@ import net.minecraft.util.Mth;
 public final class LevelPalette {
 
     private static final int[] COLORS = {
-            0x9E9E9E, 0x55C455, 0x5B8DEF, 0xA05BD6, 0xE0A93B, 0xD84C4C
+            0xFFFFFF, 0x32C861, 0x428BFF, 0xA35BFF, 0xFF8A25, 0xF53E45
     };
     private static final long RAINBOW_PERIOD = 3000L;
 

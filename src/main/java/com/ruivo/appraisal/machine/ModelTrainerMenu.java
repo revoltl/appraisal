@@ -50,9 +50,11 @@ public class ModelTrainerMenu extends LearningMenu {
     public static final int DATA_EXPECTED_DURATION = 17;
     public static final int DATA_COOLANT_EFFICIENCY = 18;
     public static final int DATA_COOLANT_FLUID_ID = 19;
-    public static final int DATA_COUNT = 20;
+    public static final int DATA_TRANSFER = 20;
+    public static final int DATA_COUNT = DATA_TRANSFER + 1;
 
     public static final int BUTTON_START = 100;
+    public static final int BUTTON_STOP = 103;
     public static final int BUTTON_PAGE_MAIN = 101;
     public static final int BUTTON_PAGE_PLUGIN = 102;
 
@@ -80,6 +82,7 @@ public class ModelTrainerMenu extends LearningMenu {
                 }
                 cached[index] = switch (index) {
                     case DATA_ENERGY -> machine.getEnergyStored();
+                    case DATA_TRANSFER -> machine.getEnergyTransfer();
                     case DATA_ENERGY_MAX -> machine.getMaxEnergyStored();
                     case DATA_COOLANT -> machine.getCoolantAmount();
                     case DATA_COOLANT_MAX -> machine.getCoolantCapacity();
@@ -176,10 +179,14 @@ public class ModelTrainerMenu extends LearningMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id == PAGE_LEARNING || (id >= WITHDRAW && id <= DEPOSIT_ALL)) return learningButton(player, id);
-        if (id == BUTTON_START) {
-            machine.startTraining();
+        if (id == BUTTON_START || id == BUTTON_STOP) {
+            // Two viewers can click the same action before receiving the next menu update.
+            if (isClientSide() || page != PAGE_MAIN || !stillValid(player) || machine.isRemoved()
+                    || player.level().getBlockEntity(machine.getBlockPos()) != machine
+                    || machine.isTraining() != (id == BUTTON_STOP)) return false;
+            boolean changed = machine.startTraining();
             broadcastChanges();
-            return true;
+            return changed;
         }
         if (id == BUTTON_PAGE_MAIN || id == BUTTON_PAGE_PLUGIN || id == PAGE_SHARE) {
             return changePage(player, id == PAGE_SHARE ? PAGE_SHARE : id == BUTTON_PAGE_MAIN ? PAGE_MAIN : PAGE_PLUGIN);

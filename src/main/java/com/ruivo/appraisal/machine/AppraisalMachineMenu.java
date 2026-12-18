@@ -49,7 +49,8 @@ public class AppraisalMachineMenu extends LearningMenu {
     public static final int DATA_PROGRESS_TOTAL = DATA_PROGRESS + INPUT_COUNT;
     public static final int DATA_REQUIRED_LEVEL = DATA_PROGRESS_TOTAL + INPUT_COUNT;
     public static final int DATA_OUTPUT_ISSUE = DATA_REQUIRED_LEVEL + INPUT_COUNT;
-    public static final int DATA_COUNT = DATA_OUTPUT_ISSUE + INPUT_COUNT;
+    public static final int DATA_TRANSFER = DATA_OUTPUT_ISSUE + INPUT_COUNT;
+    public static final int DATA_COUNT = DATA_TRANSFER + 1;
 
     public static final int BUTTON_AUTO_SPLIT = 100;
     public static final int BUTTON_PAGE_PREV = 200;
@@ -91,6 +92,7 @@ public class AppraisalMachineMenu extends LearningMenu {
                 }
                 cached[index] = switch (index) {
                     case DATA_ENERGY -> machine.getEnergyStored();
+                    case DATA_TRANSFER -> machine.getEnergyTransfer();
                     case DATA_ENERGY_MAX -> machine.getMaxEnergyStored();
                     case DATA_COOLANT -> machine.getCoolantAmount();
                     case DATA_COOLANT_MAX -> machine.getCoolantCapacity();

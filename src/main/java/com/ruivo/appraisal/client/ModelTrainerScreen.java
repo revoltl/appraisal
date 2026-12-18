@@ -205,7 +205,8 @@ public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMen
                 if (inside(mouseX, mouseY, left + START_X, top + START_Y,
                         START_WIDTH, START_HEIGHT)) {
                     if (menu.getData(ModelTrainerMenu.DATA_CAN_START) != 0) {
-                        sendButton(ModelTrainerMenu.BUTTON_START);
+                        sendButton(menu.getData(ModelTrainerMenu.DATA_TRAINING) != 0
+                                ? ModelTrainerMenu.BUTTON_STOP : ModelTrainerMenu.BUTTON_START);
                     }
                     return true;
                 }
@@ -265,7 +266,7 @@ public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMen
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY),
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY_MAX)),
                         Component.translatable("gui.appraisal.energy.transfer",
-                                menu.getMachine().getEnergyTransfer()),
+                                menu.getData(ModelTrainerMenu.DATA_TRANSFER)),
                         Component.translatable("gui.appraisal.energy.expected",
                                 menu.getData(ModelTrainerMenu.DATA_ENERGY_EXPECTED)),
                         Component.translatable("gui.appraisal.energy.current",

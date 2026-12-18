@@ -15,7 +15,7 @@
   "jei.appraisal.coolant.category": "冷却液效率",
   "jei.appraisal.coolant.efficiency": "%s（%s）",
   "jei.appraisal.weight": "鉴定权重：%s",
-  "jei.appraisal.direct": "直接鉴定概率（全部解锁）：%s%%",
+  "jei.appraisal.direct": "直接鉴定概率：%s%%",
   "jei.appraisal.advanced": "进阶鉴定概率：%s%%",
   "jei.appraisal.time": "鉴定时间：%s ticks",
   "jei.appraisal.total_energy": "机器鉴定总能耗：%s FE",

@@ -17,7 +17,6 @@ import com.ruivo.appraisal.item.MagnifyingGlassItem;
 import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStat;
-import net.minecraft.ChatFormatting;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -222,7 +221,7 @@ public final class ModItems {
                             .put(PluginStat.APPRAISAL_LEVEL, 1.0D)
                             .put(PluginStat.ENERGY_CONSUMPTION, 1.0D)
                             .installLimit(1)
-                            .build(), null, ModelFamily.STATISTICS, 0.55D));
+                            .build(), 0xFFFFFF, ModelFamily.STATISTICS, 0.55D));
 
     public static final DeferredItem<PluginItem> INTEGRATION_PLUGIN = ITEMS.register(
             "integration_plugin",
@@ -231,7 +230,7 @@ public final class ModItems {
                             .put(PluginStat.APPRAISAL_LEVEL, 1.0D)
                             .put(PluginStat.ENERGY_CONSUMPTION, 1.0D)
                             .installLimit(1)
-                            .build(), ChatFormatting.BLUE, ModelFamily.INTEGRATION, 0.7D));
+                            .build(), 0x62C8FF, ModelFamily.INTEGRATION, 0.7D));
 
     public static final DeferredItem<PluginItem> LAYER_FEATURE_PLUGIN = ITEMS.register(
             "layer_feature_plugin",
@@ -240,7 +239,7 @@ public final class ModItems {
                             .put(PluginStat.APPRAISAL_LEVEL, 1.0D)
                             .put(PluginStat.ENERGY_CONSUMPTION, 1.0D)
                             .installLimit(1)
-                            .build(), ChatFormatting.GOLD, ModelFamily.LAYER_FEATURE, 0.85D));
+                            .build(), 0xFFD044, ModelFamily.LAYER_FEATURE, 0.85D));
 
     public static final DeferredItem<PluginItem> ATTENTION_PLUGIN = ITEMS.register(
             "attention_plugin",
@@ -249,7 +248,7 @@ public final class ModItems {
                             .put(PluginStat.APPRAISAL_LEVEL, 1.0D)
                             .put(PluginStat.ENERGY_CONSUMPTION, 1.0D)
                             .installLimit(1)
-                            .build(), ChatFormatting.LIGHT_PURPLE, ModelFamily.ATTENTION, 1.0D));
+                            .build(), 0xFF85BF, ModelFamily.ATTENTION, 1.0D));
 
     private static DeferredItem<PluginItem> registerPlugin(String name, PluginSpec spec) {
         return registerPlugin(name, spec, 1);

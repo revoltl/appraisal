@@ -1,39 +1,27 @@
 # Reincarnated into a Block World: Mastering Appraisal to Become the Strongest in MC!
 
-**English** | [中文](README.zh_cn.md)
+**English** · [简体中文](README.zh_cn.md) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/appraisal-by-ruivo) · [Downloads](https://github.com/revoltl/appraisal/releases)
 
-Appraisal is a mod built around an appraisal system that turns stone into ores. It works like an alternative take on Ex Nihilo: simpler, more convenient, and with plenty of room for expansion. It is intended for skyblock packs. The mod currently targets modern Minecraft versions and NeoForge.
+Right-click a block of stone with a magnifying glass. Turns out it was iron ore all along!
 
-![Creative inventory](docs/readme/creative_inventory.png)
+Try the next one. Oh. Cobblestone.
 
-The mod adds appraisal tools and automated machines. Some textures are adapted from Calamity, a well-known Terraria mod.
+![Magnifying glasses, Electric Scanner, Appraiser Goggles and orbs](docs/readme/tools.png)
 
-## Introduction
+I made **Appraisal** because I wanted another way to get ores on a skyblock island. You can appraise stone, deepslate, netherrack and end stone. Higher appraisal levels unlock more results. For coal and copper, stick with stone. For redstone and diamonds, try deepslate.
 
-The appraisal system has two modes: direct appraisal and advanced appraisal.
+![Generators, Appraisal Machine, Model Trainer, Neutron Guide Tower and a Plugin Sharing Tower on a Plugin Box](docs/readme/machines.png)
 
-Direct appraisal uses your appraisal level to decide which blocks and outputs you can reach. If your level is too low, some blocks cannot be appraised, and some of their outputs will not appear. You can raise your level with enchantments, potions, and better appraisal tools, unlocking higher-tier recipes step by step.
+Eventually I got tired of right-clicking, so I made an **Appraisal Machine**. Give it power and it can pull several ores out of a single block. Three Parallel Plugins let you run all four recipes at once.
 
-![Appraisal probabilities](docs/readme/advanced_appraisal.jpg)
+Just want diamonds? Feed the **Model Trainer** some diamond ore samples and it'll train a plugin to improve your odds. It works in the Electric Scanner too.
 
-## Direct Appraisal
+![Parallel, Photovoltaic, Experience, Infinite and two trained model plugins](docs/readme/plugins.png)
 
-Direct appraisal is the manual path. Right-click a block with a magnifying glass, and the mod rolls one output from the recipe's weight pool. The block is consumed and the tool loses a point of durability. It is suitable for appraising on the move and for processing large amounts of stone on a skyblock island.
+**Minecraft 1.21.1 · NeoForge 21.1.250+ · Install on both client and server.** JEI recommended.
 
-## Advanced Appraisal
+There's built-in ore support for 23 mods. Want to replace the default recipes? See the [pack maker's guide](docs/README.md) and [ore weights](docs/ore-balance.md) in Chinese.
 
-Advanced appraisal is the automated path and requires machines. Each output is rolled independently, so a single appraisal can yield several materials at once, and a high enough probability can produce extra copies. The appraisal machine uses this mode by default, which makes it suitable for automated production lines.
-
-![Appraisal machine](docs/readme/appraisal_machine.jpg)
-
-With modern Minecraft versions and KubeJS, writing appraisal recipes is straightforward.
-
-![JEI recipe page](docs/readme/jei_recipe.png)
-
-The Model Trainer can also train a classification model for specific outputs. Put a block data card and an experience data card into the trainer, and it will read the outputs recorded in the block card and train a classification model plugin with multipliers for those outputs. Install the plugin in an appraisal machine to raise their chance. Training with a Void Plugin also gives the model a trait that suppresses other outputs. Trained models are named after classification algorithms, which occasionally produces amusing results.
-
-![Model Trainer](docs/readme/model_trainer.png)
-
-## Afterword
+Some textures were adapted from the Calamity Mod for Terraria.
 
 Thanks to the large language model, I made my first mod (AI slop).

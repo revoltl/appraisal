@@ -7,8 +7,11 @@ import com.ruivo.appraisal.recipe.OutputKind;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -53,12 +56,14 @@ public abstract class OreIntegration implements AppraisalIntegration {
         }
 
         Set<Item> existing = new HashSet<>();
+        OreDedup ores = new OreDedup();
         for (AppraisalOutput output : recipe.outputs()) {
-            existing.add(output.result().item().value());
+            Item item = output.result().item().value();
+            existing.add(item);
+            if (kind == OutputKind.BLOCK && item instanceof BlockItem blockItem) {
+                ores.include(blockItem.getBlock());
+            }
         }
-        Set<Block> existingBlocks = kind == OutputKind.BLOCK
-                ? OreDedup.collectBlocks(existing)
-                : Set.of();
 
         List<AppraisalOutput> merged = new ArrayList<>(recipe.outputs());
         for (OreEntry entry : candidates) {
@@ -73,19 +78,17 @@ public abstract class OreIntegration implements AppraisalIntegration {
             }
             Block block = null;
             if (kind == OutputKind.BLOCK) {
-                block = OreDedup.blockOf(item);
-                if (block != null && OreDedup.conflicts(block, existingBlocks)) {
+                if (!(item instanceof BlockItem blockItem) || ores.conflicts(blockItem.getBlock())) {
                     continue;
                 }
+                block = blockItem.getBlock();
+                ores.include(block);
             }
             merged.add(new AppraisalOutput(
                     new AppraisalOutput.Entry(kind, holder.get()),
                     entry.probability(),
-                    recipe.minLevel() + entry.toolLevel()));
+                    (int) Math.min(Integer.MAX_VALUE, (long) recipe.minLevel() + toolLevel(block, entry))));
             existing.add(item);
-            if (block != null) {
-                existingBlocks.add(block);
-            }
         }
 
         if (merged.size() == recipe.outputs().size()) {
@@ -93,6 +96,19 @@ public abstract class OreIntegration implements AppraisalIntegration {
         }
         return new AppraisalRecipe(recipe.input(), merged, recipe.duration(), recipe.energy(),
                 recipe.modes(), recipe.minLevel(), recipe.integrations());
+    }
+
+    // 同一矿石在不同整合包中可能被重新标记。只在配方增补时读取最终标签。
+    // 高于下界合金的专属工具、非方块产物以及没有镐挖掘标签的矿沿用联动表的值。
+    private static int toolLevel(@Nullable Block block, OreEntry entry) {
+        if (block == null || entry.toolLevel() > 3) return entry.toolLevel();
+        var state = block.defaultBlockState();
+        if (state.is(Tags.Blocks.NEEDS_NETHERITE_TOOL) || state.is(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)) return 3;
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL) || state.is(BlockTags.INCORRECT_FOR_IRON_TOOL)) return 2;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL) || state.is(BlockTags.INCORRECT_FOR_STONE_TOOL)) return 1;
+        if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(BlockTags.NEEDS_STONE_TOOL)
+                || state.is(Tags.Blocks.NEEDS_WOOD_TOOL)) return 0;
+        return entry.toolLevel();
     }
 
     @Nullable
