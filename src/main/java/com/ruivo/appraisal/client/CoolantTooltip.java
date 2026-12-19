@@ -4,7 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.List;
 import java.util.Locale;
@@ -21,14 +21,14 @@ public final class CoolantTooltip {
         Fluid fluid = BuiltInRegistries.FLUID.byId(id);
         if (amount <= 0 || fluid == null || fluid == Fluids.EMPTY) return FluidStack.EMPTY;
         if (local.getFluid() != fluid) return new FluidStack(fluid, amount);
-        return local.getAmount() == amount ? local : local.copyWithAmount(amount);
+        return local.getAmount() == amount ? local : new net.minecraftforge.fluids.FluidStack(local, amount);
     }
 
     public static List<Component> lines(int amount, int capacity, FluidStack fluid, int efficiencyBasisPoints,
                                         int expected, int current, int interval) {
         Component fluidName = fluid.isEmpty()
                 ? Component.translatable("gui.appraisal.coolant.none")
-                : fluid.getHoverName();
+                : fluid.getDisplayName();
         Component efficiency;
         if (fluid.isEmpty()) {
             efficiency = Component.translatable("gui.appraisal.coolant.efficiency.none");

@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +18,7 @@ import java.util.WeakHashMap;
 
 /** All geometry is in native block pixels. Four open arcs per band, with a solid rim and luminous inlays. */
 public final class SharingTowerRenderer implements BlockEntityRenderer<SharingTowerBlockEntity> {
-    private static final ResourceLocation ATLAS = ResourceLocation.fromNamespaceAndPath("appraisal",
+    private static final ResourceLocation ATLAS = new ResourceLocation("appraisal",
             "textures/block/plugin_sharing_tower.png");
     private static final Axis[] AXES = {Axis.XP, Axis.YP, Axis.ZP};
     private static final float[] PERIOD = {80,-120,200};
@@ -48,10 +47,6 @@ public final class SharingTowerRenderer implements BlockEntityRenderer<SharingTo
             }
             last = time;
         }
-    }
-
-    @Override public AABB getRenderBoundingBox(SharingTowerBlockEntity tower) {
-        return new AABB(tower.getBlockPos()).inflate(0,0.25,0);
     }
 
     @Override public void render(SharingTowerBlockEntity tower, float partialTick, PoseStack pose,
@@ -113,9 +108,9 @@ public final class SharingTowerRenderer implements BlockEntityRenderer<SharingTo
 
     private static void vertex(VertexConsumer out, PoseStack.Pose pose, PoseStack.Pose normals, Face f, Point p, int u, int v,
                                int light, int overlay, int color) {
-        out.addVertex(pose,p.x,p.y,p.z).setColor(color,color,color,255).setUv(u/32f,v/32f)
-                .setOverlay(overlay).setLight(light);
-        out.setNormal(normals,f.nx,f.ny,f.nz);
+        out.vertex(pose.pose(),p.x,p.y,p.z).color(color,color,color,255).uv(u/32f,v/32f)
+                .overlayCoords(overlay).uv2(light);
+        out.normal(normals.normal(),f.nx,f.ny,f.nz).endVertex();
     }
 
     private static Mesh core() {

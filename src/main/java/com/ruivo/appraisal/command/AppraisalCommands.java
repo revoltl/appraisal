@@ -10,7 +10,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 
 public final class AppraisalCommands {
 
@@ -45,8 +45,8 @@ public final class AppraisalCommands {
         if (!(tool.getItem() instanceof AppraisalTool)) {
             tool = player.getOffhandItem();
         }
-        double base = player.getAttributeBaseValue(ModAttributes.APPRAISAL_LEVEL);
-        double current = player.getAttributeValue(ModAttributes.APPRAISAL_LEVEL);
+        double base = player.getAttributeBaseValue(ModAttributes.APPRAISAL_LEVEL.get());
+        double current = player.getAttributeValue(ModAttributes.APPRAISAL_LEVEL.get());
         int effective = AppraisalLevels.of(player, tool);
         source.sendSuccess(() -> Component.translatable("command.appraisal.level.get",
                 player.getDisplayName(), base, current, effective), false);
@@ -54,7 +54,7 @@ public final class AppraisalCommands {
     }
 
     private static int setLevel(CommandSourceStack source, ServerPlayer player, int value) {
-        player.getAttributes().getInstance(ModAttributes.APPRAISAL_LEVEL).setBaseValue(value);
+        player.getAttributes().getInstance(ModAttributes.APPRAISAL_LEVEL.get()).setBaseValue(value);
         source.sendSuccess(() -> Component.translatable("command.appraisal.level.set",
                 player.getDisplayName(), value), true);
         return value;

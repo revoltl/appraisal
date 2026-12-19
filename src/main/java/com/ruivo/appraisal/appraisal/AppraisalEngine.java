@@ -9,7 +9,6 @@ import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModRecipes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -59,8 +58,8 @@ public final class AppraisalEngine {
         if (state.isAir() || state.hasBlockEntity()) {
             return null;
         }
-        for (RecipeHolder<AppraisalRecipe> holder : level.getRecipeManager().getAllRecipesFor(ModRecipes.APPRAISAL_TYPE.get())) {
-            AppraisalRecipe recipe = holder.value();
+        for (AppraisalRecipe holder : level.getRecipeManager().getAllRecipesFor(ModRecipes.APPRAISAL_TYPE.get())) {
+            AppraisalRecipe recipe = holder;
             if ((mode == null || recipe.allows(mode)) && recipe.input().test(state)) {
                 return augment(recipe);
             }

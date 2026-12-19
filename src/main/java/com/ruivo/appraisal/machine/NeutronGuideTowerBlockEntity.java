@@ -6,23 +6,20 @@ import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModRecipes;
 import com.ruivo.appraisal.registry.ModTags;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.Optional;
 import java.util.Set;
@@ -56,7 +53,7 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
     private final int[] progress = new int[SLOTS];
     private final int[] total = new int[SLOTS];
     private final Item[] cachedInputs = new Item[SLOTS];
-    private final RecipeHolder<NeutronGuideRecipe>[] cachedRecipes = new RecipeHolder[SLOTS];
+    private final NeutronGuideRecipe[] cachedRecipes = new NeutronGuideRecipe[SLOTS];
     private final int[] cachedEpochs = {-1, -1, -1, -1};
     private Set<Item> cachedProducts = Set.of();
     private boolean productsDirty = true;
@@ -124,12 +121,12 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
                 progress[slot] = 0;
                 continue;
             }
-            Optional<RecipeHolder<NeutronGuideRecipe>> found = Optional.ofNullable(recipeFor(slot, stack));
+            Optional<NeutronGuideRecipe> found = Optional.ofNullable(recipeFor(slot, stack));
             if (found.isEmpty()) {
                 progress[slot] = 0;
                 continue;
             }
-            NeutronGuideRecipe recipe = found.get().value();
+            NeutronGuideRecipe recipe = found.get();
             total[slot] = recipe.time();
             progress[slot]++;
             if (progress[slot] >= recipe.time()) {
@@ -144,7 +141,7 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
             return false;
         }
         return level.getRecipeManager().getRecipeFor(
-                ModRecipes.NEUTRON_GUIDE_TYPE.get(), new SingleRecipeInput(stack), level).isPresent();
+                ModRecipes.NEUTRON_GUIDE_TYPE.get(), new SimpleContainer(stack), level).isPresent();
     }
 
     public boolean isProduct(ItemStack stack) {
@@ -156,9 +153,9 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         }
         if (productsDirty || productsEpoch != RecipeEpoch.current()) {
             Set<Item> products = new java.util.HashSet<>();
-            for (RecipeHolder<NeutronGuideRecipe> holder : level.getRecipeManager()
+            for (NeutronGuideRecipe holder : level.getRecipeManager()
                     .getAllRecipesFor(ModRecipes.NEUTRON_GUIDE_TYPE.get())) {
-                for (WeightedResult result : holder.value().results()) {
+                for (WeightedResult result : holder.results()) {
                     products.add(result.item());
                 }
             }
@@ -169,12 +166,12 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         return cachedProducts.contains(stack.getItem());
     }
 
-    private RecipeHolder<NeutronGuideRecipe> recipeFor(int slot, ItemStack stack) {
+    private NeutronGuideRecipe recipeFor(int slot, ItemStack stack) {
         Item item = stack.getItem();
         if (cachedEpochs[slot] != RecipeEpoch.current() || cachedInputs[slot] != item) {
             cachedRecipes[slot] = level.getRecipeManager()
                     .getRecipeFor(ModRecipes.NEUTRON_GUIDE_TYPE.get(),
-                            new SingleRecipeInput(stack), level)
+                            new SimpleContainer(stack), level)
                     .orElse(null);
             cachedInputs[slot] = item;
             cachedEpochs[slot] = RecipeEpoch.current();
@@ -194,27 +191,37 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
         return total[slot];
     }
 
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.NEUTRON_GUIDE_TOWER.get(), (tower, side) -> tower.automation);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return ports.expose(cap, automation);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("inventory", inventory.serializeNBT());
         tag.putIntArray("progress", progress);
         tag.putIntArray("total", total);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) {
         if (tag.contains("displayItems")) {
-            inventory.deserializeNBT(registries, tag.getCompound("displayItems"));
+            inventory.deserializeNBT(tag.getCompound("displayItems"));
             return;
         }
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        super.load(tag);
+        inventory.deserializeNBT(tag.getCompound("inventory"));
         int[] savedProgress = tag.getIntArray("progress");
         int[] savedTotal = tag.getIntArray("total");
         for (int index = 0; index < SLOTS; index++) {
@@ -234,9 +241,9 @@ public class NeutronGuideTowerBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
-        tag.put("displayItems", inventory.serializeNBT(registries));
+        tag.put("displayItems", inventory.serializeNBT());
         return tag;
     }
 }

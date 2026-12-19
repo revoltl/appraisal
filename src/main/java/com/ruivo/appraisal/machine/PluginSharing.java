@@ -8,7 +8,6 @@ import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginStat;
 import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.registry.ModTags;
-import com.ruivo.appraisal.registry.ModAttachments;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
@@ -59,14 +58,14 @@ public final class PluginSharing {
     }
 
     void join(SharingTowerBlockEntity tower) {
-        if (towers.isEmpty()) tower.getLevel().getData(ModAttachments.SHARING_CHUNKS).add(this);
+        if (towers.isEmpty()) SharingIndex.active(tower.getLevel()).add(this);
         towers.put(tower.getBlockPos(), tower);
         rebuild();
     }
 
     void leave(SharingTowerBlockEntity tower, boolean unloading) {
         if (!towers.remove(tower.getBlockPos(), tower)) return;
-        if (towers.isEmpty()) tower.getLevel().getData(ModAttachments.SHARING_CHUNKS).remove(this);
+        if (towers.isEmpty()) SharingIndex.active(tower.getLevel()).remove(this);
         // Never fetch another block entity while the chunk is unloading.
         if (!unloading) rebuild();
         else if (towers.isEmpty()) sources = List.of();
@@ -74,7 +73,7 @@ public final class PluginSharing {
 
     public static void reload(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
-            for (PluginSharing index : level.getData(ModAttachments.SHARING_CHUNKS)) index.rebuild();
+            for (PluginSharing index : SharingIndex.active(level)) index.rebuild();
         }
     }
 
@@ -130,7 +129,7 @@ public final class PluginSharing {
                     if (!supports(machine, item)) reason = Result.UNSUPPORTED;
                     else {
                         int remaining = item.installLimit() - used.getOrDefault(item, 0);
-                        accepted = Math.clamp(remaining, 0, slot.count);
+                        accepted = net.minecraft.util.Mth.clamp(remaining, 0, slot.count);
                         used.merge(item, accepted, Integer::sum);
                         if (accepted < slot.count) reason = accepted == 0 ? Result.LIMIT : Result.PARTIAL;
                     }
@@ -144,14 +143,13 @@ public final class PluginSharing {
 
     // A surcharge alone must never make an otherwise useless plugin eligible.
     private static boolean supports(SharingMachine target, PluginItem item) {
-        Set<PluginStat> accepted = switch (target) {
-            case AppraisalMachineBlockEntity ignored -> MachinePluginStats.APPRAISAL_MACHINE;
-            case ModelTrainerBlockEntity ignored -> MachinePluginStats.MODEL_TRAINER;
-            case DecayGeneratorBlockEntity ignored -> MachinePluginStats.DECAY_GENERATOR;
-            case LavaGeneratorBlockEntity ignored -> MachinePluginStats.LAVA_GENERATOR;
-            case PluginBoxBlockEntity ignored -> MachinePluginStats.PLUGIN_BOX;
-            default -> Set.of();
-        };
+        Set<PluginStat> accepted =
+            target instanceof AppraisalMachineBlockEntity ? MachinePluginStats.APPRAISAL_MACHINE :
+            target instanceof ModelTrainerBlockEntity ? MachinePluginStats.MODEL_TRAINER :
+            target instanceof DecayGeneratorBlockEntity ? MachinePluginStats.DECAY_GENERATOR :
+            target instanceof LavaGeneratorBlockEntity ? MachinePluginStats.LAVA_GENERATOR :
+            target instanceof PluginBoxBlockEntity ? MachinePluginStats.PLUGIN_BOX :
+            Set.of();
         for (PluginStat stat : item.spec().values().keySet()) {
             if (stat == PluginStat.ENERGY_CONSUMPTION && item.spec().get(stat) >= 0) continue;
             if (accepted.contains(stat)) return true;

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.List;
 
@@ -17,17 +17,17 @@ import java.util.List;
 public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMenu> {
 
     private static final ResourceLocation TEX_MAIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/model_trainer_main.png");
+            new ResourceLocation("appraisal", "textures/gui/model_trainer_main.png");
     private static final ResourceLocation PROGRESS_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_progress_back.png");
+            new ResourceLocation("appraisal", "textures/gui/train_progress_back.png");
     private static final ResourceLocation PROGRESS_FULL =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/train_progress_full.png");
+            new ResourceLocation("appraisal", "textures/gui/train_progress_full.png");
     private static final ResourceLocation BUTTON_BASE_9 =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_9.png");
+            new ResourceLocation("appraisal", "textures/gui/button_base_9.png");
     private static final ResourceLocation BUTTON_ICON_PLUGIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_plugin_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_plugin_icon.png");
     private static final ResourceLocation BUTTON_ICON_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_back_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_back_icon.png");
 
     private static final int PROGRESS_X = 62;
     private static final int PROGRESS_Y = 64;
@@ -180,12 +180,12 @@ public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMen
     private final PluginStatPanel pluginPanel = new PluginStatPanel(MachinePluginStats.MODEL_TRAINER);
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if ((menu.getPage() == ModelTrainerMenu.PAGE_PLUGIN || menu.sharingPage())
                 && pluginPanel.scroll(mouseX - leftPos, mouseY - topPos, scrollY)) {
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override
@@ -336,7 +336,7 @@ public class ModelTrainerScreen extends AppraisalContainerScreen<ModelTrainerMen
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (menu.getPage() == ModelTrainerMenu.PAGE_MAIN) {
             LearningPanel.icon(graphics, leftPos, topPos, mouseX, mouseY);

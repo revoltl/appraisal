@@ -6,7 +6,7 @@ import com.ruivo.appraisal.plugin.tool.ToolPluginInventory;
 import com.ruivo.appraisal.plugin.tool.ToolPluginStats;
 import com.ruivo.appraisal.machine.SolarGeneration;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
-import com.ruivo.appraisal.registry.ModDataComponents;
+import com.ruivo.appraisal.registry.StackData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -40,7 +40,7 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
     }
 
     public static int capacity(ItemStack stack) {
-        Double multiplier = stack.get(ModDataComponents.SCANNER_CAPACITY_MULTIPLIER.get());
+        Double multiplier = StackData.SCANNER_CAPACITY_MULTIPLIER.read(stack);
         if (multiplier == null) {
             multiplier = ToolPluginStats.general(stack).capacityMultiplier();
         }
@@ -49,7 +49,7 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
 
     public static double refreshCapacityMultiplier(ItemStack stack) {
         double multiplier = ToolPluginStats.general(stack).capacityMultiplier();
-        stack.set(ModDataComponents.SCANNER_CAPACITY_MULTIPLIER.get(), multiplier);
+        StackData.SCANNER_CAPACITY_MULTIPLIER.write(stack, multiplier);
         return multiplier;
     }
 
@@ -77,11 +77,11 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
     }
 
     public static int getEnergy(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.SCANNER_ENERGY.get(), 0);
+        return StackData.SCANNER_ENERGY.read(stack);
     }
 
     public static void setEnergy(ItemStack stack, int energy) {
-        stack.set(ModDataComponents.SCANNER_ENERGY.get(), Mth.clamp(energy, 0, capacity(stack)));
+        StackData.SCANNER_ENERGY.write(stack, Mth.clamp(energy, 0, capacity(stack)));
     }
 
     public static int energyCost(ItemStack stack, AppraisalRecipe recipe) {
@@ -130,5 +130,18 @@ public class ElectricScannerItem extends MagnifyingGlassItem implements PluginCo
     @Override
     public int getBarColor(ItemStack stack) {
         return 0xE53935;
+    }
+
+    @Override public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(
+            ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
+        return new net.minecraftforge.common.capabilities.ICapabilityProvider() {
+            private final net.minecraftforge.common.util.LazyOptional<ScannerEnergyStorage> cell =
+                    net.minecraftforge.common.util.LazyOptional.of(() -> new ScannerEnergyStorage(stack));
+            @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+                    net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+                return cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY
+                        ? cell.cast() : net.minecraftforge.common.util.LazyOptional.empty();
+            }
+        };
     }
 }

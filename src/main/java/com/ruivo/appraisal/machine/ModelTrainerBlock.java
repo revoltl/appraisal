@@ -1,14 +1,11 @@
 package com.ruivo.appraisal.machine;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -42,11 +39,6 @@ public class ModelTrainerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(ModelTrainerBlock::new);
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
@@ -57,7 +49,7 @@ public class ModelTrainerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -88,12 +80,12 @@ public class ModelTrainerBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
-                                               Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos,
+                                               Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof ModelTrainerBlockEntity trainer) {
-                serverPlayer.openMenu(trainer, pos);
+                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, trainer, pos);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -104,8 +96,7 @@ public class ModelTrainerBlock extends BaseEntityBlock {
                               @Nullable BlockEntity blockEntity, ItemStack tool) {
         ItemStack drop = new ItemStack(this);
         if (blockEntity instanceof ModelTrainerBlockEntity trainer) {
-            drop.set(DataComponents.BLOCK_ENTITY_DATA,
-                    CustomData.of(trainer.saveWithFullMetadata(level.registryAccess())));
+            drop.addTagElement("BlockEntityTag", trainer.saveWithFullMetadata());
         }
         popResource(level, pos, drop);
     }

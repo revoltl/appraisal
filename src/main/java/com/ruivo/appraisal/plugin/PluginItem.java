@@ -40,6 +40,6 @@ public class PluginItem extends Item {
         if (nameColor == null) {
             return name;
         }
-        return name.copy().withColor(nameColor);
+        return name.copy().withStyle(style -> style.withColor(nameColor));
     }
 }

@@ -6,9 +6,9 @@ import com.ruivo.appraisal.recipe.CoolantRecipeInput;
 import com.ruivo.appraisal.registry.ModRecipes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,8 +52,8 @@ public final class CoolantSystem {
 
     private static Info lookup(Level level, Fluid fluid) {
         var recipes = level.getRecipeManager().getAllRecipesFor(ModRecipes.COOLANT_TYPE.get());
-        for (net.minecraft.world.item.crafting.RecipeHolder<CoolantRecipe> holder : recipes) {
-            CoolantRecipe recipe = holder.value();
+        for (CoolantRecipe holder : recipes) {
+            CoolantRecipe recipe = holder;
             if (recipe.fluid().test(fluid)) {
                 return new Info(true, recipe.efficiency(), fluid);
             }
@@ -94,7 +94,7 @@ public final class CoolantSystem {
         }
         return level.getRecipeManager()
                 .getRecipeFor(ModRecipes.COOLANT_TYPE.get(), new CoolantRecipeInput(stack), level)
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
+
                 .orElse(null);
     }
 }

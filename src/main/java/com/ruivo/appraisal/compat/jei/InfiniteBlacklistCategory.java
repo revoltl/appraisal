@@ -19,12 +19,14 @@ import java.util.List;
 final class InfiniteBlacklistCategory implements IRecipeCategory<InfiniteBlacklistCategory.Page> {
     record Page(List<ItemStack> items) {}
     static final RecipeType<Page> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "04_infinite_blacklist"), Page.class);
+            new ResourceLocation("appraisal", "04_infinite_blacklist"), Page.class);
     private static final int COLUMNS = 9;
     static final int PAGE_SIZE = COLUMNS * 3;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
 
     InfiniteBlacklistCategory(IGuiHelper helper) {
+        this.slotBackground = new JeiSlotBackground(helper);
         icon = helper.createDrawableItemStack(new ItemStack(ModItems.INFINITE_PLUGIN.get()));
     }
 
@@ -49,6 +51,6 @@ final class InfiniteBlacklistCategory implements IRecipeCategory<InfiniteBlackli
             var empty = Component.translatable("jei.appraisal.infinite.empty");
             graphics.drawString(font, empty, (180 - font.width(empty)) / 2, 30, 0x505050, false);
         }
-        for (int i = 0; i < page.items().size(); i++) JeiSlotBackground.draw(graphics, x(i), y(i));
+        for (int i = 0; i < page.items().size(); i++) slotBackground.draw(graphics, x(i), y(i));
     }
 }

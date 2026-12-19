@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class GogglesArmorTexture extends AbstractTexture implements Tickable {
-    private static final ResourceLocation TEXTURE = AppraiserGoggles.LAYER.texture(false);
+    private static final ResourceLocation TEXTURE = AppraiserGoggles.TEXTURE;
     private static final ResourceLocation SHEET = TEXTURE.withPath(path -> path.replace(".png", "_scan.png"));
     private static final int WIDTH = 64;
     private static final int HEIGHT = 32;

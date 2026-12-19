@@ -1,34 +1,38 @@
 package com.ruivo.appraisal.item;
 
 import net.minecraft.ChatFormatting;
-import com.ruivo.appraisal.AppraisalMod;
+
 import com.ruivo.appraisal.registry.ModAttributes;
 import com.ruivo.appraisal.registry.ModEnchantments;
-import com.ruivo.appraisal.registry.ModItems;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import java.util.List;
 import java.util.function.ToIntFunction;
 
 public final class AppraiserGoggles extends ArmorItem {
-    private static final ResourceLocation BONUS_ID =
-            ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "appraiser_goggles");
-    public static final ArmorMaterial.Layer LAYER = new ArmorMaterial.Layer(BONUS_ID);
-
+    private static final java.util.UUID BONUS_ID = java.util.UUID.fromString("23bcec4c-2a5f-4bc7-9845-ebb0167433e2");
+    public static final ResourceLocation TEXTURE = new ResourceLocation("appraisal","textures/models/armor/appraiser_goggles_layer_1.png");
+    @Override public String getArmorTexture(ItemStack stack, net.minecraft.world.entity.Entity entity, EquipmentSlot slot,String type){
+        return TEXTURE.toString();
+    }
+    @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.ruivo.appraisal.client.ClientSetup.goggles());
+    }
     private static ToIntFunction<Player> curioBonus = player -> 0;
 
     public AppraiserGoggles(Properties properties) {
-        super(ModItems.GOGGLES_MATERIAL, Type.HELMET, properties);
+        super(GogglesMaterial.INSTANCE, Type.HELMET, properties);
     }
 
     public static void setCurioBonus(ToIntFunction<Player> provider) {
@@ -43,30 +47,25 @@ public final class AppraiserGoggles extends ArmorItem {
         if (!isGoggles(stack)) {
             return 0;
         }
-        for (var entry : stack.getEnchantments().entrySet()) {
-            if (entry.getKey().is(ModEnchantments.LEEUWENHOEK)) {
-                return 1 + entry.getIntValue();
-            }
-        }
-        return 1;
+        return 1 + stack.getEnchantmentLevel(ModEnchantments.LEEUWENHOEK.get());
     }
 
     public static void refreshBonus(Player player) {
         if (player.level().isClientSide) {
             return;
         }
-        var attribute = player.getAttribute(ModAttributes.APPRAISAL_LEVEL);
+        var attribute = player.getAttribute(ModAttributes.APPRAISAL_LEVEL.get());
         if (attribute == null) {
             return;
         }
         int amount = Math.max(bonus(player.getItemBySlot(EquipmentSlot.HEAD)), curioBonus.applyAsInt(player));
         var previous = attribute.getModifier(BONUS_ID);
-        if ((previous == null ? 0.0D : previous.amount()) == amount) {
+        if ((previous == null ? 0.0D : previous.getAmount()) == amount) {
             return;
         }
         attribute.removeModifier(BONUS_ID);
         if (amount > 0) {
-            attribute.addTransientModifier(new AttributeModifier(BONUS_ID, amount, AttributeModifier.Operation.ADD_VALUE));
+            attribute.addTransientModifier(new AttributeModifier(BONUS_ID, "Appraiser goggles", amount, AttributeModifier.Operation.ADDITION));
         }
     }
 
@@ -86,7 +85,7 @@ public final class AppraiserGoggles extends ArmorItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.appraisal.appraiser_goggles.bonus", bonus(stack))
                 .withStyle(ChatFormatting.BLUE));

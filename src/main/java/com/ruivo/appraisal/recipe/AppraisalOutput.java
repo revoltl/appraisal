@@ -4,10 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+
 import net.minecraft.world.item.Item;
 
 /**
@@ -29,11 +26,6 @@ public record AppraisalOutput(Entry result, double probability, int minLevel) {
                 BuiltInRegistries.ITEM.holderByNameCodec().fieldOf("id").forGetter(Entry::item)
         ).apply(instance, Entry::new));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
-                OutputKind.STREAM_CODEC, Entry::kind,
-                ByteBufCodecs.holderRegistry(Registries.ITEM), Entry::item,
-                Entry::new
-        );
     }
 
     public static final Codec<AppraisalOutput> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -41,13 +33,6 @@ public record AppraisalOutput(Entry result, double probability, int minLevel) {
             Codec.DOUBLE.fieldOf("probability").forGetter(AppraisalOutput::probability),
             Codec.INT.optionalFieldOf("min_level", -1).forGetter(AppraisalOutput::minLevel)
     ).apply(instance, AppraisalOutput::new));
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, AppraisalOutput> STREAM_CODEC = StreamCodec.composite(
-            Entry.STREAM_CODEC, AppraisalOutput::result,
-            ByteBufCodecs.DOUBLE, AppraisalOutput::probability,
-            ByteBufCodecs.VAR_INT, AppraisalOutput::minLevel,
-            AppraisalOutput::new
-    );
 
     public AppraisalOutput {
         if (probability < 0.0D) {

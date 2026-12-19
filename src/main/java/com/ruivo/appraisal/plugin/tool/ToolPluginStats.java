@@ -3,7 +3,7 @@ package com.ruivo.appraisal.plugin.tool;
 import com.ruivo.appraisal.plugin.ModelEffects;
 import com.ruivo.appraisal.plugin.PluginAggregator;
 import com.ruivo.appraisal.plugin.PluginStats;
-import com.ruivo.appraisal.registry.ModDataComponents;
+import com.ruivo.appraisal.registry.StackData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -27,12 +27,12 @@ public record ToolPluginStats(PluginStats general, Map<Item, Double> bonusChance
             PluginStats.EMPTY, Map.of(), false, Set.of());
 
     public static PluginStats general(ItemStack tool) {
-        List<ItemStack> plugins = tool.getOrDefault(ModDataComponents.TOOL_PLUGINS.get(), List.of());
+        List<ItemStack> plugins = StackData.TOOL_PLUGINS.read(tool);
         return plugins.isEmpty() ? PluginStats.EMPTY : PluginAggregator.aggregate(plugins);
     }
 
     public static ToolPluginStats of(ItemStack tool, Block block) {
-        List<ItemStack> plugins = tool.getOrDefault(ModDataComponents.TOOL_PLUGINS.get(), List.of());
+        List<ItemStack> plugins = StackData.TOOL_PLUGINS.read(tool);
         var effects = ModelEffects.collect(block, plugins);
         return new ToolPluginStats(general(tool), effects.bonusChances(), effects.suppressOthers(),
                 effects.whitelist(), effects.extra());

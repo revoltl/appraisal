@@ -8,11 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 /** 空白工作区。槽位参数统一为 16×16 物品的左上角。 */
 final class MachineGui {
     private static final ResourceLocation BACKGROUND =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/machine_config.png");
+            new ResourceLocation("appraisal", "textures/gui/machine_config.png");
 
-    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-    private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-    private static final ResourceLocation BUTTON_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
+    private static final ResourceLocation BUTTON = new ResourceLocation("minecraft", "textures/gui/widgets.png");
 
     private MachineGui() {}
 
@@ -20,7 +18,7 @@ final class MachineGui {
     static void textButton(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                            Component label, boolean enabled, int mouseX, int mouseY) {
         boolean hover = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
-        graphics.blitSprite(!enabled ? BUTTON_DISABLED : hover ? BUTTON_HOVER : BUTTON, x, y, width, height);
+        graphics.blitNineSliced(BUTTON,x,y,width,height,2,3,200,20,0,!enabled ? 46 : hover ? 86 : 66);
         graphics.drawString(font, label, x + (width - font.width(label)) / 2, y + (height - 8) / 2,
                 enabled ? 0xffffff : 0xaaaaaa, true);
     }

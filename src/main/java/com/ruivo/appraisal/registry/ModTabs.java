@@ -6,16 +6,16 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class ModTabs {
 
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, AppraisalMod.MOD_ID);
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> APPRAISAL =
+    public static final RegistryObject<CreativeModeTab> APPRAISAL =
             TABS.register("appraisal", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.appraisal"))
                     .icon(() -> new ItemStack(ModItems.INSIGHT_ORB.get()))

@@ -25,7 +25,7 @@ import java.util.List;
 public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe> {
 
     public static final RecipeType<PluginJeiRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "02_plugin"), PluginJeiRecipe.class);
+            new ResourceLocation("appraisal", "02_plugin"), PluginJeiRecipe.class);
 
     private static final int WIDTH = 180;
     private static final int HEIGHT = 120;
@@ -43,8 +43,10 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
 
     private final IDrawable background;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
 
     public PluginJeiCategory(IGuiHelper guiHelper) {
+        this.slotBackground = new JeiSlotBackground(guiHelper);
         this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModItems.BLANK_PLUGIN.get()));
     }
@@ -74,7 +76,7 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
                      double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         if (recipe.machinePage()) {
-            JeiSlotBackground.draw(graphics, MACHINE_SLOT_X, MACHINE_SLOT_Y);
+            slotBackground.draw(graphics, MACHINE_SLOT_X, MACHINE_SLOT_Y);
             var name = recipe.machine().getHoverName();
             if (recipe.machine().getItem() instanceof com.ruivo.appraisal.plugin.tool.PluginConfigurableTool) {
                 var type = Component.translatable("jei.appraisal.configurable_tool");
@@ -106,7 +108,7 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
         for (int index = 0; index < recipe.plugins().size(); index++) {
             int x = START_X + (index % COLUMNS) * SLOT;
             int y = START_Y + (index / COLUMNS) * SLOT;
-            JeiSlotBackground.draw(graphics, x, y);
+            slotBackground.draw(graphics, x, y);
             PluginBadgeRenderer.render(graphics, font, recipe.plugins().get(index), x, y);
         }
     }
@@ -138,14 +140,14 @@ public final class PluginJeiCategory implements IRecipeCategory<PluginJeiRecipe>
         int overflow = font.width(text) - (int) (width / scale);
         int shift = 0;
         if (overflow > 0) {
-            // JEI 使用局部坐标，1.21.1 的裁剪框使用屏幕坐标。
+            // JEI 使用局部坐标，GUI 的裁剪框使用屏幕坐标。
             var pose = graphics.pose().last().pose();
             Vector3f min = pose.transformPosition(x, y, 0, new Vector3f());
             Vector3f max = pose.transformPosition(x + width, y + ROW_HEIGHT, 0, new Vector3f());
             graphics.enableScissor(Math.round(min.x), Math.round(min.y), Math.round(max.x), Math.round(max.y));
             // 两端各停 1.5 秒，所有超宽标签同步往返。
             long phase = Util.getMillis() % 8000L;
-            double t = Math.clamp((Math.min(phase, 8000L - phase) - 750) / 2500.0, 0.0, 1.0);
+            double t = net.minecraft.util.Mth.clamp((Math.min(phase, 8000L - phase) - 750) / 2500.0, 0.0, 1.0);
             shift = (int) Math.round(overflow * t * t * (3 - 2 * t));
         }
         graphics.pose().pushPose();

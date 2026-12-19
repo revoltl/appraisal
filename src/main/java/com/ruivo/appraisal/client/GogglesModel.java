@@ -45,16 +45,16 @@ public final class GogglesModel extends HumanoidModel<LivingEntity> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+    public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
         if (!head.visible || head.skipDraw) {
             return;
         }
         // Complementary cutout masks share the same head transform and animation clock.
-        super.renderToBuffer(pose, buffer, light, overlay, color);
+        super.renderToBuffer(pose, buffer, light, overlay, red, green, blue, alpha);
         head.skipDraw = true;
         glow.visible = true;
         try {
-            super.renderToBuffer(pose, buffer, LightTexture.FULL_BRIGHT, overlay, color);
+            super.renderToBuffer(pose, buffer, LightTexture.FULL_BRIGHT, overlay, red, green, blue, alpha);
         } finally {
             glow.visible = false;
             head.skipDraw = false;

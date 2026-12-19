@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "appraisal"
+version = "${version}"
+displayName = "Appraisal"
+authors = "Ruivo"
+logoFile = "logo.png"
+description = '''Appraise blocks in the world with a magnifying glass and turn ordinary stone into useful materials.
+
+不小心被Forge送到方块异世界，逐步掌握名为【鉴定】的技能，最终成为世界最强！
+这是个通过鉴定把石头变成矿的模组，大概是翻版的无中生有，也许能用在空岛整合包里吧~'''
+
+[[dependencies.appraisal]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.4.0,48)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.appraisal]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"

@@ -133,7 +133,7 @@ public class MagnifyingGlassItem extends Item implements AppraisalTool {
             return false;
         }
         if (!level.isClientSide) {
-            player.openMenu(new SimpleMenuProvider(
+            net.minecraftforge.network.NetworkHooks.openScreen((net.minecraft.server.level.ServerPlayer)player, new SimpleMenuProvider(
                     (id, inventory, p) -> new ToolPluginMenu(id, inventory),
                     Component.translatable("gui.appraisal.tool_plugins")));
         }
@@ -166,7 +166,7 @@ public class MagnifyingGlassItem extends Item implements AppraisalTool {
     protected void consume(ItemStack stack, Player player, AppraisalRecipe recipe) {
         int cost = AppraisalConfig.DURABILITY_COST.get();
         if (cost > 0) {
-            stack.hurtAndBreak(cost, player, EquipmentSlot.MAINHAND);
+            stack.hurtAndBreak(cost, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         }
     }
 

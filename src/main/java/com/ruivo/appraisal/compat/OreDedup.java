@@ -10,14 +10,14 @@ import java.util.Set;
 /**
  * 矿石去重。按通用矿物标签判断，而不是按物品 ID。
  *
- * <p>不同模组提供的同一种矿物会挂在同一个 c:ores 标签下，比如通用机械的锇矿与
- * AllTheOres 的锇矿都在 c:ores/osmium 里。只要候选矿石与配方里已有的矿石共享同一
+ * <p>不同模组提供的同一种矿物会挂在同一个 forge:ores 标签下，比如通用机械的锇矿与
+ * AllTheOres 的锇矿都在 forge:ores/osmium 里。只要候选矿石与配方里已有的矿石共享同一
  * 矿种标签，就视为同一种矿物，跳过追加。</p>
  */
 public final class OreDedup {
 
     // 这是五种晶石的总标签。相同物品 ID 仍由 OreIntegration 去重。
-    private static final ResourceLocation XYCHORIUM = ResourceLocation.fromNamespaceAndPath("c", "ores/xychorium");
+    private static final ResourceLocation XYCHORIUM = new ResourceLocation("forge", "ores/xychorium");
 
     private final Set<TagKey<Block>> occupied = new HashSet<>();
 

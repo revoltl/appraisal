@@ -2,22 +2,20 @@ package com.ruivo.appraisal.brewing;
 
 import com.ruivo.appraisal.registry.ModItems;
 import com.ruivo.appraisal.registry.ModPotions;
-import net.minecraft.world.item.alchemy.Potions;
-import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.*;
+import net.minecraftforge.common.brewing.*;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
-/**
- * 门捷列夫药水的酿造链，全部走原版药水映射，JEI 的酿造分类可以直接读取。
- * 只保留基础药水的酿造，萤石粉升级链已经移除，强效药水仅用于作弊或数据包。
- */
 public final class MendeleevBrewing {
-
-    private MendeleevBrewing() {
-    }
-
-    public static void register(RegisterBrewingRecipesEvent event) {
-        event.getBuilder().addMix(
-                Potions.AWKWARD,
-                ModItems.INSIGHT_ORB.get(),
-                ModPotions.MENDELEEV);
+    public static void register(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (Item bottle : new Item[]{Items.POTION,Items.SPLASH_POTION,Items.LINGERING_POTION}) {
+                BrewingRecipeRegistry.addRecipe(
+                    net.minecraftforge.common.crafting.StrictNBTIngredient.of(PotionUtils.setPotion(new ItemStack(bottle), Potions.AWKWARD)),
+                    net.minecraft.world.item.crafting.Ingredient.of(ModItems.INSIGHT_ORB.get()),
+                    PotionUtils.setPotion(new ItemStack(bottle),ModPotions.MENDELEEV.get()));
+            }
+        });
     }
 }

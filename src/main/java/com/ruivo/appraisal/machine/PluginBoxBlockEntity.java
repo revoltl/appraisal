@@ -7,7 +7,7 @@ import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,13 +16,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
+
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +28,7 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
     public static final int TOOLS = 4;
     public static final int SLOTS = TOOLS + 9;
     private final SolarGeneration.Panel panel = new SolarGeneration.Panel();
-    private final List<BlockCapabilityCache<IEnergyStorage, Direction>> neighbors = new ArrayList<>(6);
+    private final List<Direction> neighbors = new ArrayList<>(6);
     private PluginStats stats = PluginStats.EMPTY;
     private int firstTool;
     private int firstFace;
@@ -46,7 +43,7 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             if (slot < TOOLS) {
-                IEnergyStorage tool = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+                IEnergyStorage tool = stack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY).orElse(null);
                 return tool != null && tool.canReceive();
             }
             return stack.getItem() instanceof PluginItem && stack.is(ModTags.Items.PLUGINS);
@@ -62,9 +59,19 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
         super(ModBlockEntities.PLUGIN_BOX.get(), pos, state);
     }
 
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.PLUGIN_BOX.get(),
-                (box, side) -> box.port);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) return ports.expose(cap, port);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     int installed(PluginItem plugin) {
@@ -94,11 +101,11 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
     public PluginStats pluginStats() { return stats; }
     public int energy() { return port.stored; }
     public int capacity() {
-        return Math.clamp(Math.round(AppraisalConfig.PLUGIN_BOX_CAPACITY.get() * stats.capacityMultiplier()),
+        return (int)net.minecraft.util.Mth.clamp(Math.round(AppraisalConfig.PLUGIN_BOX_CAPACITY.get() * stats.capacityMultiplier()),
                 1, Integer.MAX_VALUE);
     }
     public int transfer() {
-        return Math.clamp(Math.round(AppraisalConfig.PLUGIN_BOX_TRANSFER.get() * stats.transferMultiplier()),
+        return (int)net.minecraft.util.Mth.clamp(Math.round(AppraisalConfig.PLUGIN_BOX_TRANSFER.get() * stats.transferMultiplier()),
                 0, Integer.MAX_VALUE);
     }
 
@@ -115,17 +122,17 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
         if (port.available() <= 0) return;
         if (neighbors.isEmpty()) {
             for (Direction face : Direction.values()) {
-                neighbors.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server,
-                        pos.relative(face), face.getOpposite(), () -> !isRemoved(), () -> {}));
+                neighbors.add(face);
             }
         }
         int nextFace = firstFace;
         for (int i = 0; i < neighbors.size() && port.available() > 0; ++i) {
-            IEnergyStorage target = neighbors.get((firstFace + i) % neighbors.size()).getCapability();
+            Direction face = neighbors.get((firstFace + i) % neighbors.size());
+            IEnergyStorage target = Ports.find(server, net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, pos.relative(face), face.getOpposite());
             // 相邻的两个插件盒不互相回灌。
             if (target != null && !(target instanceof PowerPort) && target.canReceive()) {
                 int offered = port.available();
-                int accepted = Math.clamp(target.receiveEnergy(offered, false), 0, offered);
+                int accepted = net.minecraft.util.Mth.clamp(target.receiveEnergy(offered, false), 0, offered);
                 if (accepted > 0) {
                     port.spend(accepted);
                     nextFace = (firstFace + i + 1) % neighbors.size();
@@ -141,9 +148,9 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
         for (int i = 0; i < TOOLS && remaining > 0; ++i) {
             ItemStack stack = inventory.getStackInSlot((firstTool + i) % TOOLS);
             if (stack.isEmpty()) continue;
-            IEnergyStorage tool = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+            IEnergyStorage tool = stack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY).orElse(null);
             if (tool == null || !tool.canReceive()) continue;
-            int accepted = Math.clamp(tool.receiveEnergy(remaining, simulate), 0, remaining);
+            int accepted = net.minecraft.util.Mth.clamp(tool.receiveEnergy(remaining, simulate), 0, remaining);
             if (!simulate && accepted > 0) {
                 port.spend(accepted);
                 nextTool = (firstTool + i + 1) % TOOLS;
@@ -212,16 +219,16 @@ public final class PluginBoxBlockEntity extends SharingMachine implements MenuPr
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("inventory", inventory.serializeNBT());
         tag.putInt("energy", energy());
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        inventory.deserializeNBT(tag.getCompound("inventory"));
         refreshPlugins();
         port.updateLimits();
         // The tower may load after this box. Final capacity applies on the first server tick.

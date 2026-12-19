@@ -4,8 +4,6 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 
@@ -27,21 +25,6 @@ public record FluidSelector(@Nullable Fluid fluid, @Nullable TagKey<Fluid> tag) 
             selector -> selector.tag() != null
                     ? Either.right(selector.tag())
                     : Either.left(selector.fluid())
-    );
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, FluidSelector> STREAM_CODEC = StreamCodec.of(
-            (buf, selector) -> {
-                if (selector.tag() != null) {
-                    buf.writeBoolean(true);
-                    buf.writeResourceLocation(selector.tag().location());
-                } else {
-                    buf.writeBoolean(false);
-                    buf.writeResourceLocation(BuiltInRegistries.FLUID.getKey(selector.fluid()));
-                }
-            },
-            buf -> buf.readBoolean()
-                    ? new FluidSelector(null, TagKey.create(Registries.FLUID, buf.readResourceLocation()))
-                    : new FluidSelector(BuiltInRegistries.FLUID.get(buf.readResourceLocation()), null)
     );
 
     public FluidSelector {

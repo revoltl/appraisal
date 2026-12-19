@@ -4,14 +4,11 @@ import com.ruivo.appraisal.plugin.PluginItem;
 import com.ruivo.appraisal.plugin.PluginSpec;
 import com.ruivo.appraisal.plugin.PluginStats;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
-import net.neoforged.neoforge.items.ItemStackHandler;
+
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,18 +22,18 @@ public final class GeneratorTooltip {
     private GeneratorTooltip() {
     }
 
-    public static PluginStats readStats(ItemStack stack, TooltipContext context,
+    public static PluginStats readStats(ItemStack stack, net.minecraft.world.level.Level context,
                                         int slotCount, int pluginStart) {
-        CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        CompoundTag data = stack.getTagElement("BlockEntityTag");
         if (data == null) {
             return PluginStats.EMPTY;
         }
-        CompoundTag tag = data.copyTag();
+        CompoundTag tag = data;
         if (!tag.contains("inventory")) {
             return PluginStats.EMPTY;
         }
         ItemStackHandler handler = new ItemStackHandler(slotCount);
-        handler.deserializeNBT(context.registries(), tag.getCompound("inventory"));
+        handler.deserializeNBT(tag.getCompound("inventory"));
         List<PluginSpec> specs = new ArrayList<>();
         for (int index = pluginStart; index < slotCount; index++) {
             ItemStack pluginStack = handler.getStackInSlot(index);

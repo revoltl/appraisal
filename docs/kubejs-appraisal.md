@@ -2,7 +2,7 @@
 
 [整合包作者指南](README.md) / 鉴定配方
 
-以下示例适用于 Minecraft 1.21.1、NeoForge、Appraisal 0.1.6 和 KubeJS 2101。每个代码块都能单独保存到 `kubejs/server_scripts/` 下的一个 UTF-8 编码的 `.js` 文件。文件名可以自定，配方 ID 要保持唯一。
+以下示例适用于 Minecraft 1.20.1、Forge、Appraisal 0.1.6 和 KubeJS 2001。每个代码块都能单独保存到 `kubejs/server_scripts/` 下的一个 UTF-8 编码的 `.js` 文件。文件名可以自定，配方 ID 要保持唯一。
 
 ## 先做一条能看出效果的配方
 
@@ -108,4 +108,4 @@ ServerEvents.recipes(event => {
 
 同一输入在同一模式下只采用第一条匹配的配方。用独立 ID 新增一条石头配方，无法保证它会覆盖默认配方。请先按 ID 删除旧配方，或把输入标签拆开。
 
-[查看四份默认配方所在目录](../src/main/resources/data/appraisal/recipe/)
+[查看四份默认配方所在目录](../src/main/resources/data/appraisal/recipes/)

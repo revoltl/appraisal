@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 import java.util.function.IntSupplier;
 
@@ -48,8 +48,8 @@ public final class PluginBoxMenu extends SharingMenu {
     }
 
     private DataSlot sync(IntSupplier getter) {
-        if (box.getLevel() != null && box.getLevel().isClientSide) return addDataSlot(DataSlot.standalone());
-        return addDataSlot(new DataSlot() {
+        if (box.getLevel() != null && box.getLevel().isClientSide) return syncInt(DataSlot.standalone());
+        return syncInt(new DataSlot() {
             @Override public int get() { return getter.getAsInt(); }
             @Override public void set(int value) {}
         });
@@ -105,7 +105,7 @@ public final class PluginBoxMenu extends SharingMenu {
         @Override public boolean mayPickup(Player player) { return isActive() && super.mayPickup(player); }
         @Override public boolean mayPlace(ItemStack stack) {
             if (!isActive() || stack.isEmpty() || !box.inventory.isItemValid(getContainerSlot(), stack)) return false;
-            int existing = ItemStack.isSameItemSameComponents(stack, getItem()) ? getItem().getCount() : 0;
+            int existing = ItemStack.isSameItemSameTags(stack, getItem()) ? getItem().getCount() : 0;
             return getMaxStackSize(stack) > existing;
         }
 
@@ -114,7 +114,7 @@ public final class PluginBoxMenu extends SharingMenu {
             if (getContainerSlot() < TOOLS) return 1;
             if (!(stack.getItem() instanceof PluginItem plugin)) return 0;
             int elsewhere = box.installed(plugin) - (getItem().is(plugin) ? getItem().getCount() : 0);
-            return Math.clamp(plugin.installLimit() - elsewhere, 0, stack.getMaxStackSize());
+            return net.minecraft.util.Mth.clamp(plugin.installLimit() - elsewhere, 0, stack.getMaxStackSize());
         }
 
         @Override public void setChanged() { box.slotChanged(getContainerSlot()); }

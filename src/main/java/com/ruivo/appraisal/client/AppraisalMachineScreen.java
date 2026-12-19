@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 import java.util.List;
 
@@ -15,27 +15,27 @@ import java.util.List;
 public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMachineMenu> {
 
     private static final ResourceLocation ARROW_BACK =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/furnace.png");
+            new ResourceLocation("minecraft", "textures/gui/container/furnace.png");
     private static final ResourceLocation ARROW_FULL =
-            ResourceLocation.withDefaultNamespace("container/furnace/burn_progress");
+            new ResourceLocation("minecraft", "container/furnace/burn_progress");
 
     private static final ResourceLocation BUTTON_BASE_18 =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_18.png");
+            new ResourceLocation("appraisal", "textures/gui/button_base_18.png");
     private static final ResourceLocation BUTTON_ICON_STORAGE =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_storage_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_storage_icon.png");
     private static final ResourceLocation BUTTON_BASE_9 =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_9.png");
+            new ResourceLocation("appraisal", "textures/gui/button_base_9.png");
     private static final ResourceLocation BUTTON_ICON_PLUGIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_plugin_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_plugin_icon.png");
     private static final ResourceLocation BUTTON_ICON_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_back_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_back_icon.png");
     private static final ResourceLocation BUTTON_ICON_PREV =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_prev_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_prev_icon.png");
     private static final ResourceLocation BUTTON_ICON_NEXT =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_next_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_next_icon.png");
 
     private static final ResourceLocation TEX_STORAGE =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png");
+            new ResourceLocation("minecraft", "textures/gui/container/shulker_box.png");
 
     private static final int STORAGE_BUTTON_X = 149;
     private static final int STORAGE_BUTTON_Y = 29;
@@ -156,9 +156,9 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
             graphics.blit(ARROW_BACK, arrowX, y, 79, 34, ARROW_WIDTH, ARROW_HEIGHT, 256, 256);
             int progress = menu.getData(AppraisalMachineMenu.DATA_PROGRESS + i);
             int total = Math.max(1, menu.getData(AppraisalMachineMenu.DATA_PROGRESS_TOTAL + i));
-            int fill = Math.clamp((long) ARROW_WIDTH * progress / total, 0, ARROW_WIDTH);
+            int fill = (int)net.minecraft.util.Mth.clamp((long) ARROW_WIDTH * progress / total, 0, ARROW_WIDTH);
             if (fill > 0) {
-                graphics.blitSprite(ARROW_FULL, ARROW_WIDTH, ARROW_HEIGHT, 0, 0, arrowX, y, fill, ARROW_HEIGHT);
+                graphics.blit(ARROW_BACK, arrowX, y, 176, 14, fill, ARROW_HEIGHT, 256, 256);
             }
         }
     }
@@ -227,7 +227,7 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if ((menu.getPage() == AppraisalMachineMenu.PAGE_PLUGIN || menu.sharingPage())
                 && pluginPanel.scroll(mouseX - leftPos, mouseY - topPos, scrollY)) {
             return true;
@@ -237,7 +237,7 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
             packetPage(current + (scrollY > 0.0D ? -1 : 1));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     private void sendButton(int id) {
@@ -248,7 +248,7 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
     }
 
     private void packetPage(int page) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+        com.ruivo.appraisal.network.ModNetwork.sendToServer(
                 new com.ruivo.appraisal.network.StorageScrollPayload(page));
     }
 
@@ -363,6 +363,7 @@ public class AppraisalMachineScreen extends AppraisalContainerScreen<AppraisalMa
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (menu.getPage() == AppraisalMachineMenu.PAGE_MAIN) {
             LearningPanel.icon(graphics, leftPos, topPos, mouseX, mouseY);

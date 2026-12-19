@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
 
 /** 鉴定机和模型训练机共用的电量计和带刻度的冷却液槽。 */
 final class MachineGauges {
@@ -29,12 +29,12 @@ final class MachineGauges {
     private MachineGauges() {}
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/" + name + ".png");
+        return new ResourceLocation("appraisal", "textures/gui/" + name + ".png");
     }
 
     static int fillHeight(int amount, int capacity) {
         if (amount <= 0 || capacity <= 0) return 0;
-        return Math.clamp((long) amount * FILL_HEIGHT / capacity, 1, FILL_HEIGHT);
+        return (int)net.minecraft.util.Mth.clamp((long) amount * FILL_HEIGHT / capacity, 1, FILL_HEIGHT);
     }
 
     static void renderEnergy(GuiGraphics g, int left, int top, int energy, int energyMax) {

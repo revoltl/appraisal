@@ -2,7 +2,6 @@ package com.ruivo.appraisal.item;
 
 import com.ruivo.appraisal.machine.BlockDataCardMenu;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -34,7 +32,7 @@ public class BlockDataCardItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(new SimpleMenuProvider(
+            net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
                             (containerId, inventory, p) ->
                                     new BlockDataCardMenu(containerId, inventory, hand),
                             Component.translatable("container.appraisal.block_data_card")),
@@ -45,23 +43,23 @@ public class BlockDataCardItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        com.ruivo.appraisal.item.CardContents contents = com.ruivo.appraisal.item.CardContents.read(stack);
         return contents.nonEmptyStream().findAny().isPresent();
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.appraisal.block_data_card.usage")
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.appraisal.block_data_card.open")
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        com.ruivo.appraisal.item.CardContents contents = com.ruivo.appraisal.item.CardContents.read(stack);
         List<ItemStack> merged = new ArrayList<>();
         for (ItemStack item : contents.nonEmptyStream().toList()) {
             boolean found = false;
             for (ItemStack existing : merged) {
-                if (ItemStack.isSameItemSameComponents(existing, item)) {
+                if (ItemStack.isSameItemSameTags(existing, item)) {
                     existing.grow(item.getCount());
                     found = true;
                     break;

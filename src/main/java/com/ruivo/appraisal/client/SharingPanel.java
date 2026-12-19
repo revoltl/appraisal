@@ -29,7 +29,7 @@ final class SharingPanel {
     private final ItemStack[] icons = new ItemStack[9];
 
     private static ResourceLocation icon(String key) {
-        return ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/" + key + ".png");
+        return new ResourceLocation("appraisal", "textures/gui/" + key + ".png");
     }
 
     private static Component text(String key, Object... args) {
@@ -76,12 +76,12 @@ final class SharingPanel {
                 sharedStats = PluginAggregator.aggregate(extra);
             }
             g.renderComponentTooltip(font, java.util.List.of(Component.translatable(stat.labelKey()),
-                    text("own_value", PluginStatPanel.contribution(localStats, stat)).copy().withColor(0xc0c8d2),
-                    text("shared_value", PluginStatPanel.contribution(sharedStats, stat)).copy().withColor(0x5cffe1)), mx, my);
+                    text("own_value", PluginStatPanel.contribution(localStats, stat)).copy().withStyle(style -> style.withColor(0xc0c8d2)),
+                    text("shared_value", PluginStatPanel.contribution(sharedStats, stat)).copy().withStyle(style -> style.withColor(0x5cffe1))), mx, my);
         }
         if (!shared) return;
         var pages = menu.view().pages();
-        page = Math.clamp(page, 0, Math.max(0, pages.size()-1));
+        page = net.minecraft.util.Mth.clamp(page, 0, Math.max(0, pages.size()-1));
         if (pages.isEmpty()) {
             g.fill(left+61,top+16,left+115,top+70,0xd012141c);
             MachineGui.text(g, font, text("empty"), left+63, top+39, 50, 0xffeeeeee);
@@ -126,16 +126,16 @@ final class SharingPanel {
             var tooltip = new ArrayList<Component>();
             tooltip.add(icons[hovered].getHoverName());
             int max = cell.item().installLimit();
-            tooltip.add(text("installed", cell.local(), max == Integer.MAX_VALUE ? "∞" : String.valueOf(max)).copy().withColor(0xbbc3d3));
-            tooltip.add(text("applied", cell.applied(), cell.count()).copy().withColor(0xbbc3d3));
+            tooltip.add(text("installed", cell.local(), max == Integer.MAX_VALUE ? "∞" : String.valueOf(max)).copy().withStyle(style -> style.withColor(0xbbc3d3)));
+            tooltip.add(text("applied", cell.applied(), cell.count()).copy().withStyle(style -> style.withColor(0xbbc3d3)));
             int color = switch (cell.result()) {
                 case OK -> 0x5cffe1;
                 case LIMIT, CONFLICT -> 0xff5c69;
                 case PARTIAL -> 0xffcf5c;
                 default -> 0xaaaaaa;
             };
-            tooltip.add(text(cell.result() == PluginSharing.Result.LOCAL ? "local_source" : cell.result().name().toLowerCase(Locale.ROOT)).copy().withColor(color));
-            tooltip.add(text("origin", source.pos().toShortString()).copy().withColor(0x8994aa));
+            tooltip.add(text(cell.result() == PluginSharing.Result.LOCAL ? "local_source" : cell.result().name().toLowerCase(Locale.ROOT)).copy().withStyle(style -> style.withColor(color)));
+            tooltip.add(text("origin", source.pos().toShortString()).copy().withStyle(style -> style.withColor(0x8994aa)));
             g.renderComponentTooltip(font, tooltip, mx, my);
         }
     }

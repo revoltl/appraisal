@@ -19,7 +19,7 @@ final class WorkCost {
     }
 
     static int energyAt(int total, int duration, int progress) {
-        int tick = Math.clamp(progress, 0, duration - 1);
+        int tick = net.minecraft.util.Mth.clamp(progress, 0, duration - 1);
         long previous = (long) total * tick;
         return (int) (((previous + total + duration - 1) / duration)
                 - ((previous + duration - 1) / duration));

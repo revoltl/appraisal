@@ -5,11 +5,10 @@ import com.ruivo.appraisal.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 import javax.annotation.Nullable;
 
@@ -40,20 +39,20 @@ public final class GeneratorCornerInteraction {
     }
 
     public static boolean canInsert(ItemStack stack) {
-        return stack.getCapability(Capabilities.EnergyStorage.ITEM) != null || plugin(stack) != null;
+        return stack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY).orElse(null) != null || plugin(stack) != null;
     }
 
-    public static ItemInteractionResult insert(GeneratorPluginInventory inventory, int slot,
+    public static InteractionResult insert(GeneratorPluginInventory inventory, int slot,
                                                 ItemStack held, @Nullable PluginItem plugin,
                                                 Level level, BlockPos pos) {
         ItemStack existing = inventory.getStackInSlot(slot);
-        if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, held)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!existing.isEmpty() && !ItemStack.isSameItemSameTags(existing, held)) {
+            return InteractionResult.PASS;
         }
         int maxStack = Math.min(64, held.getMaxStackSize());
         int space = maxStack - existing.getCount();
         if (space <= 0) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         int allowed = Math.min(held.getCount(), space);
         if (plugin != null) {
@@ -63,13 +62,13 @@ public final class GeneratorCornerInteraction {
             }
         }
         if (allowed <= 0) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         inventory.setStackInSlot(slot,
                 held.copyWithCount(existing.isEmpty() ? allowed : existing.getCount() + allowed));
         held.shrink(allowed);
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.5F, 1.0F);
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.CONSUME;
     }
 
     public static ItemStack extract(GeneratorPluginInventory inventory, int slot) {

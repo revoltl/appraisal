@@ -13,7 +13,7 @@ import com.ruivo.appraisal.recipe.AppraisalOutput;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -32,9 +32,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -65,7 +65,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     }
 
     public int threadCount() {
-        return Math.clamp(1 + pluginStats().parallelThreads(), 1, MAX_THREADS);
+        return net.minecraft.util.Mth.clamp(1 + pluginStats().parallelThreads(), 1, MAX_THREADS);
     }
 
     public static final int STORAGE_LIMIT = 64;
@@ -181,7 +181,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
                 for (int j = 0; j < count; j++) {
                     ItemStack target = inventory.getStackInSlot(inputSlot(j));
                     int difference = source.getCount() - target.getCount();
-                    if (difference > gap && (target.isEmpty() || ItemStack.isSameItemSameComponents(source, target))) {
+                    if (difference > gap && (target.isEmpty() || ItemStack.isSameItemSameTags(source, target))) {
                         from = inputSlot(i);
                         to = inputSlot(j);
                         gap = difference;
@@ -462,7 +462,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         return coolantInfo.valid() ? coolantInfo.efficiency() : 0.0D;
     }
 
-    public net.neoforged.neoforge.fluids.FluidStack getCoolantFluid() {
+    public net.minecraftforge.fluids.FluidStack getCoolantFluid() {
         return coolant.getFluid();
     }
 
@@ -532,9 +532,9 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
-        tag.put("display", displayStack.saveOptional(registries));
+        tag.put("display", displayStack.save(new CompoundTag()));
         return tag;
     }
 
@@ -562,7 +562,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     private void sync() {
         if (level != null && level.isClientSide) return;
         ItemStack next = firstInput();
-        if (ItemStack.isSameItemSameComponents(displayStack, next)) return;
+        if (ItemStack.isSameItemSameTags(displayStack, next)) return;
         displayStack = next.copyWithCount(1);
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(),
@@ -652,11 +652,11 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         return automationHandler;
     }
 
-    public net.neoforged.neoforge.energy.IEnergyStorage getEnergyStorage() {
+    public net.minecraftforge.energy.IEnergyStorage getEnergyStorage() {
         return energy;
     }
 
-    public net.neoforged.neoforge.fluids.capability.IFluidHandler getCoolantTank() {
+    public net.minecraftforge.fluids.capability.IFluidHandler getCoolantTank() {
         return coolant;
     }
 
@@ -736,13 +736,21 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         return !coolant.isEmpty();
     }
 
-    public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.APPRAISAL_MACHINE.get(), (machine, side) -> machine.automationHandler);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.APPRAISAL_MACHINE.get(), (machine, side) -> machine.energy);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.APPRAISAL_MACHINE.get(), (machine, side) -> machine.coolant);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return ports.expose(cap, automationHandler);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) return ports.expose(cap, energy);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER) return ports.expose(cap, coolant);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     @Override
@@ -757,12 +765,12 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
-        tag.put("energy", energy.serializeNBT(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("inventory", inventory.serializeNBT());
+        tag.put("energy", energy.serializeNBT());
         CompoundTag coolantTag = new CompoundTag();
-        coolant.writeToNBT(registries, coolantTag);
+        coolant.writeToNBT(coolantTag);
         tag.put("coolant", coolantTag);
         tag.putInt("machineLevel", machineLevel);
         for (int i = 0; i < faceConfig.length; i++) {
@@ -785,20 +793,20 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) {
         if (tag.contains("display")) {
-            displayStack = ItemStack.parseOptional(registries, tag.getCompound("display"));
+            displayStack = ItemStack.of(tag.getCompound("display"));
             return;
         }
-        super.loadAdditional(tag, registries);
+        super.load(tag);
         if (tag.contains("inventory")) {
             CompoundTag saved = tag.getCompound("inventory").copy();
             saved.putInt("Size", SLOT_COUNT);
-            inventory.deserializeNBT(registries, saved);
+            inventory.deserializeNBT(saved);
         }
         displayStack = firstInput().copyWithCount(1);
         if (tag.contains("energy")) {
-            energy.deserializeNBT(registries, tag.get("energy"));
+            energy.deserializeNBT(tag.get("energy"));
         }
         cachedStats = null;
         sleeping = false;
@@ -810,7 +818,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         energy.setCapacity(Math.max(energy.getEnergyStored(), energyCapacity(stats)));
         energy.setTransferLimit((int) Math.round(AppraisalConfig.MACHINE_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
         if (tag.contains("coolant")) {
-            coolant.readFromNBT(registries, tag.getCompound("coolant"));
+            coolant.readFromNBT(tag.getCompound("coolant"));
         }
         machineLevel = tag.contains("machineLevel") ? tag.getInt("machineLevel") : AppraisalConfig.MACHINE_LEVEL.get();
         for (int i = 0; i < faceConfig.length; i++) {
@@ -833,7 +841,7 @@ public class AppraisalMachineBlockEntity extends LearningMachine implements Menu
         storageKeys = null;
         CompoundTag storageTag = tag.getCompound("storage");
         for (String key : storageTag.getAllKeys()) {
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));
+            Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(key));
             if (item != Items.AIR) {
                 int amount = storageTag.getInt(key);
                 if (amount > 0) {

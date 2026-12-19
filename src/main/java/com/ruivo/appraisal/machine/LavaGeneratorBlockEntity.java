@@ -6,7 +6,7 @@ import com.ruivo.appraisal.plugin.PluginStats;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -15,18 +15,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
+
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * 熔岩发电机。热流体只进不出，冷却液罐复用冷却系统。
@@ -275,7 +272,7 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
             if (space <= 0) {
                 return;
             }
-            IFluidHandler source = level.getCapability(Capabilities.FluidHandler.BLOCK,
+            IFluidHandler source = Ports.find(level,net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
                     worldPosition.relative(direction), direction.getOpposite());
             if (source == null) {
                 continue;
@@ -432,43 +429,51 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
         return coolant.getFluidAmount();
     }
 
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.LAVA_GENERATOR.get(), (generator, side) -> generator.automation);
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.LAVA_GENERATOR.get(), (generator, side) -> generator.energy);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.LAVA_GENERATOR.get(), (generator, side) -> generator.fluids);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return ports.expose(cap, automation);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) return ports.expose(cap, energy);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER) return ports.expose(cap, fluids);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         inventory.clampSlot(SLOT_CENTER, STONE_DISPLAY_MAX);
-        tag.put("inventory", inventory.serializeNBT(registries));
+        tag.put("inventory", inventory.serializeNBT());
         tag.putInt("storedStone", storedStone);
         tag.putInt("energy", energy.getEnergyStored());
         CompoundTag hotTag = new CompoundTag();
-        hot.writeToNBT(registries, hotTag);
+        hot.writeToNBT(hotTag);
         tag.put("hot", hotTag);
         CompoundTag coolantTag = new CompoundTag();
-        coolant.writeToNBT(registries, coolantTag);
+        coolant.writeToNBT(coolantTag);
         tag.put("coolant", coolantTag);
         tag.putInt("stoneProgress", stoneProgress);
         tag.putBoolean("working", working);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) {
         if (tag.contains("displayItems")) {
-            inventory.deserializeNBT(registries, tag.getCompound("displayItems"));
-            hot.readFromNBT(registries, tag.getCompound("hot"));
-            coolant.readFromNBT(registries, tag.getCompound("coolant"));
+            inventory.deserializeNBT(tag.getCompound("displayItems"));
+            hot.readFromNBT(tag.getCompound("hot"));
+            coolant.readFromNBT(tag.getCompound("coolant"));
             working = tag.getBoolean("working");
             return;
         }
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        super.load(tag);
+        inventory.deserializeNBT(tag.getCompound("inventory"));
         inventory.clampSlot(SLOT_CENTER, STONE_DISPLAY_MAX);
         storedStone = tag.contains("storedStone")
                 ? tag.getInt("storedStone")
@@ -484,8 +489,8 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
         energy.setTransfer((int) Math.round(
                 AppraisalConfig.LAVA_GENERATOR_TRANSFER.get() * stats.transferMultiplier()));
         energy.setEnergy(tag.getInt("energy"));
-        hot.readFromNBT(registries, tag.getCompound("hot"));
-        coolant.readFromNBT(registries, tag.getCompound("coolant"));
+        hot.readFromNBT(tag.getCompound("hot"));
+        coolant.readFromNBT(tag.getCompound("coolant"));
         stoneProgress = tag.getInt("stoneProgress");
         working = tag.getBoolean("working");
     }
@@ -496,14 +501,14 @@ public class LavaGeneratorBlockEntity extends SharingMachine {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
-        tag.put("displayItems", inventory.serializeNBT(registries));
+        tag.put("displayItems", inventory.serializeNBT());
         var hotTag = new CompoundTag();
-        hot.writeToNBT(registries, hotTag);
+        hot.writeToNBT(hotTag);
         tag.put("hot", hotTag);
         var coolantTag = new CompoundTag();
-        coolant.writeToNBT(registries, coolantTag);
+        coolant.writeToNBT(coolantTag);
         tag.put("coolant", coolantTag);
         tag.putBoolean("working", working);
         return tag;

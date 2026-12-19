@@ -1,7 +1,6 @@
 package com.ruivo.appraisal.item;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -16,7 +15,7 @@ public final class MachineTooltip {
     }
 
     public static void appendStatus(ItemStack stack, List<Component> tooltip) {
-        boolean saved = stack.has(DataComponents.BLOCK_ENTITY_DATA);
+        boolean saved = stack.getTagElement("BlockEntityTag") != null;
         Component status = Component.translatable(saved
                         ? "tooltip.appraisal.machine.saved"
                         : "tooltip.appraisal.machine.new")

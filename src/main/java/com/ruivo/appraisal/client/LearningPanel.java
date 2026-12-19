@@ -12,15 +12,15 @@ import java.util.List;
 import java.util.function.IntConsumer;
 
 final class LearningPanel {
-    private static final ResourceLocation BASE = ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_9.png");
+    private static final ResourceLocation BASE = new ResourceLocation("appraisal", "textures/gui/button_base_9.png");
     private static final ResourceLocation BOTTLE = texture("button_learning_icon");
     private static final ResourceLocation RANK = texture("learning_rank");
     private static final ResourceLocation EMPTY_RANK = texture("learning_rank_empty");
-    private static final ResourceLocation BAR = ResourceLocation.withDefaultNamespace("hud/experience_bar_background");
-    private static final ResourceLocation PROGRESS = ResourceLocation.withDefaultNamespace("hud/experience_bar_progress");
+    private static final ResourceLocation BAR = new ResourceLocation("minecraft", "textures/gui/icons.png");
+    private static final ResourceLocation PROGRESS = new ResourceLocation("minecraft", "hud/experience_bar_progress");
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/" + name + ".png");
+        return new ResourceLocation("appraisal", "textures/gui/" + name + ".png");
     }
 
     private static final int ICON_X = 148;
@@ -82,15 +82,15 @@ final class LearningPanel {
         int xp = menu.experience();
         int cost = menu.upgradeCost();
         int base = menu.baseLevel();
-        var baseText = Component.literal(Integer.toString(base)).withColor(LevelPalette.color(base));
-        var gainText = Component.literal("+ " + level).withColor(LevelPalette.color(base + level));
+        var baseText = Component.literal(Integer.toString(base)).withStyle(style -> style.withColor(LevelPalette.color(base)));
+        var gainText = Component.literal("+ " + level).withStyle(style -> style.withColor(LevelPalette.color(base + level)));
         MachineGui.text(g, font, text("level", baseText, gainText), left+8, top+18, 123, 0x404040);
         for (int i = 0; i < ExperienceRules.MAX_UPGRADES; i++) {
             g.blit(i < level ? RANK : EMPTY_RANK, left + 137 + i*11, top+17, 0, 0, 9, 9, 9, 9);
         }
         int filled = cost == 0 ? 160 : (int)Math.min(160L, 160L * xp / cost);
-        g.blitSprite(BAR, left+8, top+30, 160, 5);
-        if (filled > 0) g.blitSprite(PROGRESS, 160, 5, 0, 0, left+8, top+30, filled, 5);
+        g.blit(BAR,left+8,top+30,160,5,0,64,182,5,256,256);
+        if (filled > 0) g.blit(BAR,left+8,top+30,filled,5,0,69,filled*182/160,5,256,256);
         String amount = cost == 0 ? xp + " XP" : xp + " / " + cost + " XP";
         g.drawString(font, amount, left+88-font.width(amount)/2, top+38, 0x404040, false);
         MachineGui.slot(g, left+LearningMenu.CARD_X, top+LearningMenu.CARD_Y);

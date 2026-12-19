@@ -24,7 +24,7 @@ import com.ruivo.appraisal.compat.rftools.RFToolsIntegration;
 import com.ruivo.appraisal.compat.silentgear.SilentGearIntegration;
 import com.ruivo.appraisal.compat.xycraftworld.XyCraftWorldIntegration;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +44,8 @@ public final class Integrations {
     public static void registerAll() {
         registerIfLoaded("alltheores", AllTheOresIntegration::new);
         registerIfLoaded("mekanism", MekanismIntegration::new);
+        registerIfLoaded("thermal", com.ruivo.appraisal.compat.thermal.ThermalIntegration::new);
+        registerIfLoaded("biggerreactors", com.ruivo.appraisal.compat.biggerreactors.BiggerReactorsIntegration::new);
         registerIfLoaded("create", CreateIntegration::new);
         registerIfLoaded("actuallyadditions", ActuallyAdditionsIntegration::new);
         registerIfLoaded("ae2", AppliedEnergisticsIntegration::new);

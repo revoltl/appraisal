@@ -1,14 +1,11 @@
 package com.ruivo.appraisal.machine;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -38,11 +35,6 @@ public class PluginBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(PluginBoxBlock::new);
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
@@ -53,7 +45,7 @@ public class PluginBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -83,14 +75,14 @@ public class PluginBoxBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
-                                               Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos,
+                                               Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
         if (player.getMainHandItem().is(com.ruivo.appraisal.registry.ModItems.SHARING_TOWER.get())
                 && hit.getDirection() == Direction.UP) return InteractionResult.PASS;
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof PluginBoxBlockEntity box) {
-                serverPlayer.openMenu(box, pos);
+                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, box, pos);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -101,8 +93,7 @@ public class PluginBoxBlock extends BaseEntityBlock {
                               @Nullable BlockEntity blockEntity, ItemStack tool) {
         ItemStack drop = new ItemStack(this);
         if (blockEntity instanceof PluginBoxBlockEntity box) {
-            drop.set(DataComponents.BLOCK_ENTITY_DATA,
-                    CustomData.of(box.saveWithFullMetadata(level.registryAccess())));
+            drop.addTagElement("BlockEntityTag", box.saveWithFullMetadata());
         }
         popResource(level, pos, drop);
     }

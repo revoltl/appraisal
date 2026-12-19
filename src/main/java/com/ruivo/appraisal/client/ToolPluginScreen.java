@@ -28,6 +28,7 @@ public class ToolPluginScreen extends AppraisalContainerScreen<ToolPluginMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         PluginSlotBadges.render(graphics, font, menu::getPluginStack, leftPos, topPos);
         this.renderTooltip(graphics, mouseX, mouseY);
@@ -39,9 +40,9 @@ public class ToolPluginScreen extends AppraisalContainerScreen<ToolPluginMenu> {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         return pluginPanel.scroll(mouseX - leftPos, mouseY - topPos, scrollY)
-                || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+                || super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

@@ -25,7 +25,7 @@ import java.util.List;
 public final class DecayGenerationRecipeCategory implements IRecipeCategory<DecayGenerationRecipe> {
 
     public static final RecipeType<DecayGenerationRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "06_decay_generation"),
+            new ResourceLocation("appraisal", "06_decay_generation"),
             DecayGenerationRecipe.class);
 
     private static final int WIDTH = 160;
@@ -39,9 +39,11 @@ public final class DecayGenerationRecipeCategory implements IRecipeCategory<Deca
 
     private final IDrawable background;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
     private final IDrawableAnimated arrow;
 
     public DecayGenerationRecipeCategory(IGuiHelper guiHelper) {
+        this.slotBackground = new JeiSlotBackground(guiHelper);
         this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(
                 new ItemStack(ModItems.URANIUM_TITANIUM_THALLIUM.get()));
@@ -77,8 +79,8 @@ public final class DecayGenerationRecipeCategory implements IRecipeCategory<Deca
     @Override
     public void draw(DecayGenerationRecipe recipe, IRecipeSlotsView slotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
-        JeiSlotBackground.draw(graphics, INPUT_X, INPUT_Y);
-        JeiSlotBackground.draw(graphics, OUTPUT_X, OUTPUT_Y);
+        slotBackground.draw(graphics, INPUT_X, INPUT_Y);
+        slotBackground.draw(graphics, OUTPUT_X, OUTPUT_Y);
         arrow.draw(graphics, ARROW_X, ARROW_Y);
         Font font = Minecraft.getInstance().font;
         graphics.drawString(font,

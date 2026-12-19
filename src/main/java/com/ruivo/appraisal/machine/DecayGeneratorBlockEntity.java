@@ -8,25 +8,21 @@ import com.ruivo.appraisal.recipe.DecayGenerationRecipe;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModRecipes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * 衰变发电机。中心槽放衰变输入物，四个角放插件。
@@ -177,8 +173,8 @@ public class DecayGeneratorBlockEntity extends SharingMachine {
         Item item = stack.getItem();
         if (recipeDirty || recipeEpoch != RecipeEpoch.current() || cachedItem != item) {
             cachedRecipe = level.getRecipeManager()
-                    .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SingleRecipeInput(stack), level)
-                    .map(RecipeHolder::value)
+                    .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SimpleContainer(stack), level)
+
                     .orElse(null);
             cachedItem = item;
             recipeDirty = false;
@@ -192,7 +188,7 @@ public class DecayGeneratorBlockEntity extends SharingMachine {
             return false;
         }
         return level.getRecipeManager()
-                .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SingleRecipeInput(stack), level)
+                .getRecipeFor(ModRecipes.DECAY_GENERATION_TYPE.get(), new SimpleContainer(stack), level)
                 .isPresent();
     }
 
@@ -200,9 +196,9 @@ public class DecayGeneratorBlockEntity extends SharingMachine {
         if (stack.isEmpty() || level == null) {
             return false;
         }
-        for (RecipeHolder<DecayGenerationRecipe> holder : level.getRecipeManager()
+        for (DecayGenerationRecipe holder : level.getRecipeManager()
                 .getAllRecipesFor(ModRecipes.DECAY_GENERATION_TYPE.get())) {
-            if (stack.is(holder.value().output().getItem())) {
+            if (stack.is(holder.output().getItem())) {
                 return true;
             }
         }
@@ -233,29 +229,38 @@ public class DecayGeneratorBlockEntity extends SharingMachine {
         return progress;
     }
 
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.DECAY_GENERATOR.get(), (generator, side) -> generator.automation);
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.DECAY_GENERATOR.get(), (generator, side) -> generator.energy);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return ports.expose(cap, automation);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) return ports.expose(cap, energy);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("inventory", inventory.serializeNBT());
         tag.putInt("energy", energy.getEnergyStored());
         tag.putInt("progress", progress);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+    public void load(CompoundTag tag) {
         if (tag.contains("displayItems")) {
-            inventory.deserializeNBT(registries, tag.getCompound("displayItems"));
+            inventory.deserializeNBT(tag.getCompound("displayItems"));
             return;
         }
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        super.load(tag);
+        inventory.deserializeNBT(tag.getCompound("inventory"));
         inventory.invalidateStats();
         recipeDirty = true;
         recipeEpoch = -1;
@@ -275,12 +280,11 @@ public class DecayGeneratorBlockEntity extends SharingMachine {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
-        tag.put("displayItems", inventory.serializeNBT(registries));
+        tag.put("displayItems", inventory.serializeNBT());
         return tag;
     }
-
 
     @Override void sharingChanged() { inventory.invalidateStats(); }
 }

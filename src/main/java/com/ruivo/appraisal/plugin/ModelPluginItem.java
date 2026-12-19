@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 分类模型插件。除普通插件参数外，带一个固定的模型强度，训练结果写在物品组件里。
+ * 分类模型插件。除普通插件参数外，带一个固定的模型强度，训练结果写在物品 NBT里。
  */
 public class ModelPluginItem extends PluginItem {
 
@@ -38,7 +38,7 @@ public class ModelPluginItem extends PluginItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip,
                                 TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.appraisal.model_plugin.strength",
                         String.format(Locale.ROOT, "%.2f", modelStrength))
@@ -86,7 +86,7 @@ public class ModelPluginItem extends PluginItem {
         for (int start = 0, index = 0; start < label.length(); index++) {
             int end = label.offsetByCodePoints(start, 1);
             int rgb = FastColor.ARGB32.lerp((float) index / steps, 0xFF78C8, 0x64D8FF);
-            result.append(Component.literal(label.substring(start, end)).withColor(rgb));
+            result.append(Component.literal(label.substring(start, end)).withStyle(style -> style.withColor(rgb)));
             start = end;
         }
         return result;

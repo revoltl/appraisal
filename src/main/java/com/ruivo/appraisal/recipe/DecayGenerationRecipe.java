@@ -4,39 +4,35 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ruivo.appraisal.registry.ModRecipes;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.Level;
 
 /**
  * 衰变发电配方。输入物只决定衰变时长，产能由发电机自身的固定速率和插件决定。
  */
-public record DecayGenerationRecipe(
+public record DecayGenerationRecipe(net.minecraft.resources.ResourceLocation getId,
         Ingredient input,
         ItemStack output,
         int time
-) implements Recipe<SingleRecipeInput> {
+) implements Recipe<SimpleContainer> {
+
+    public DecayGenerationRecipe(Ingredient input,
+        ItemStack output,
+        int time) {
+        this(new net.minecraft.resources.ResourceLocation("appraisal","generated"), input, output, time);
+    }
 
     public static final MapCodec<DecayGenerationRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Ingredient.CODEC.fieldOf("input").forGetter(DecayGenerationRecipe::input),
-            ItemStack.CODEC.fieldOf("output").forGetter(DecayGenerationRecipe::output),
+            JsonRecipeSerializer.INGREDIENT.fieldOf("input").forGetter(DecayGenerationRecipe::input),
+            JsonRecipeSerializer.OUTPUT.fieldOf("output").forGetter(DecayGenerationRecipe::output),
             Codec.INT.optionalFieldOf("time", 200).forGetter(DecayGenerationRecipe::time)
     ).apply(instance, DecayGenerationRecipe::new));
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, DecayGenerationRecipe> STREAM_CODEC =
-            StreamCodec.composite(
-                    Ingredient.CONTENTS_STREAM_CODEC, DecayGenerationRecipe::input,
-                    ItemStack.STREAM_CODEC, DecayGenerationRecipe::output,
-                    ByteBufCodecs.VAR_INT, DecayGenerationRecipe::time,
-                    DecayGenerationRecipe::new);
 
     public DecayGenerationRecipe {
         if (output.isEmpty()) {
@@ -49,12 +45,12 @@ public record DecayGenerationRecipe(
     }
 
     @Override
-    public boolean matches(SingleRecipeInput input, Level level) {
+    public boolean matches(SimpleContainer input, Level level) {
         return this.input.test(input.getItem(0));
     }
 
     @Override
-    public ItemStack assemble(SingleRecipeInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(SimpleContainer input, net.minecraft.core.RegistryAccess registries) {
         return output.copy();
     }
 
@@ -64,7 +60,7 @@ public record DecayGenerationRecipe(
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
+    public ItemStack getResultItem(net.minecraft.core.RegistryAccess registries) {
         return output.copy();
     }
 

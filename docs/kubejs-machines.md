@@ -59,7 +59,7 @@ ServerEvents.recipes(event => {
 
 将一枚匹配的铀锭放入衰变发电机，接上能持续接收电力的设备。工作 1200 刻后，中心槽应变为一枚青氰锭。无插件且使用默认发电速率时，理论总发电量为 `1200 × 128 = 153600 FE`，超过默认的 100000 FE 内部容量。实际收集量取决于储能空间和输出条件。
 
-`time` 决定加工时长。调整每刻发电量用 `decayGeneratorGeneration`。默认配方可参考 [钚钛铊](../src/main/resources/data/appraisal/recipe/decay_plutonium.json) 和 [铀钛铊](../src/main/resources/data/appraisal/recipe/decay_uranium.json)。
+`time` 决定加工时长。调整每刻发电量用 `decayGeneratorGeneration`。默认配方可参考 [钚钛铊](../src/main/resources/data/appraisal/recipes/decay_plutonium.json) 和 [铀钛铊](../src/main/resources/data/appraisal/recipes/decay_uranium.json)。
 
 ## 用中子引导塔把青氰锭转回黄铀锭
 
@@ -82,7 +82,7 @@ ServerEvents.recipes(event => {
 
 放入一枚青氰锭，撤掉红石信号。工作 2000 刻后应得到一枚黄铀锭。上面的两条配方连用时，如果黄铀锭属于铀锭标签，就能循环发电。希望燃料会耗尽时，请限制衰变输入或移除回收配方。
 
-**需要随机产物时**，把 `results` 换成多个条目。每次只抽中一项，权重不必合计 100。默认[土豆配方](../src/main/resources/data/appraisal/recipe/neutron_guide_potato.json)使用 30 和 70，改成 3 和 7 也能得到相同分布。
+**需要随机产物时**，把 `results` 换成多个条目。每次只抽中一项，权重不必合计 100。默认[土豆配方](../src/main/resources/data/appraisal/recipes/neutron_guide_potato.json)使用 30 和 70，改成 3 和 7 也能得到相同分布。
 
 ## 三类配方的字段差异
 

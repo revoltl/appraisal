@@ -62,7 +62,7 @@ ServerEvents.tags('item', event => {
 
 ## 不安装 KubeJS 时
 
-例如只想禁用并行插件分享，在数据包内新建 `data/appraisal/tags/item/sharing_blacklist.json`，内容如下。这个示例与前一段中的对应规则等效，选一种方式即可。
+例如只想禁用并行插件分享，在数据包内新建 `data/appraisal/tags/items/sharing_blacklist.json`，内容如下。这个示例与前一段中的对应规则等效，选一种方式即可。
 
 ```json
 {
@@ -71,4 +71,4 @@ ServerEvents.tags('item', event => {
 }
 ```
 
-`replace: false` 会保留其他数据包追加的条目。1.21.1 的路径使用单数 `tags/item/` 和 `tags/block/`。[查看内置标签](../src/main/resources/data/appraisal/tags/)。
+`replace: false` 会保留其他数据包追加的条目。1.20.1 的路径使用复数 `tags/items/` 和 `tags/blocks/`。[查看内置标签](../src/main/resources/data/appraisal/tags/)。

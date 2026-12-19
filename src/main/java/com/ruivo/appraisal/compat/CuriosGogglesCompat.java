@@ -15,7 +15,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
@@ -31,22 +31,20 @@ public final class CuriosGogglesCompat {
 
     public static void register() {
         AppraiserGoggles.setCurioBonus(CuriosGogglesCompat::bonus);
-        NeoForge.EVENT_BUS.addListener(CuriosGogglesCompat::onCurioChange);
-        NeoForge.EVENT_BUS.addListener(CuriosGogglesCompat::onSlotChange);
+        MinecraftForge.EVENT_BUS.addListener(CuriosGogglesCompat::onCurioChange);
+        MinecraftForge.EVENT_BUS.addListener(CuriosGogglesCompat::onSlotChange);
     }
 
     private static int bonus(Player player) {
-        var head = CuriosApi.getCuriosInventory(player).flatMap(inv -> inv.getStacksHandler(HEAD)).orElse(null);
+        var head = CuriosApi.getCuriosInventory(player).resolve().flatMap(inv -> inv.getStacksHandler(HEAD)).orElse(null);
         if (head == null) {
             return 0;
         }
         var stacks = head.getStacks();
-        var active = head.getActiveStates();
+
         int best = 0;
         for (int i = 0; i < stacks.getSlots(); i++) {
-            if (i < active.size() && active.get(i)) {
-                best = Math.max(best, AppraiserGoggles.bonus(stacks.getStackInSlot(i)));
-            }
+            best = Math.max(best, AppraiserGoggles.bonus(stacks.getStackInSlot(i)));
         }
         return best;
     }
@@ -82,9 +80,9 @@ public final class CuriosGogglesCompat {
             }
             goggles.head.copyFrom(model.head);
             goggles.young = model.young;
-            var type = RenderType.armorCutoutNoCull(AppraiserGoggles.LAYER.texture(false));
-            goggles.renderToBuffer(pose, ItemRenderer.getArmorFoilBuffer(buffers, type, stack.hasFoil()),
-                    light, OverlayTexture.NO_OVERLAY);
+            var type = RenderType.armorCutoutNoCull(AppraiserGoggles.TEXTURE);
+            goggles.renderToBuffer(pose, ItemRenderer.getArmorFoilBuffer(buffers, type, false, stack.hasFoil()),
+                    light, OverlayTexture.NO_OVERLAY,1,1,1,1);
         }
     }
 }

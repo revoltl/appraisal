@@ -2,7 +2,7 @@
 
 **English** | [中文](README.zh_cn.md)
 
-Appraisal is a mod built around an appraisal system that turns stone into ores. It works like an alternative take on Ex Nihilo: simpler, more convenient, and with plenty of room for expansion. It is intended for skyblock packs. The mod currently targets modern Minecraft versions and NeoForge.
+Appraisal is a mod built around an appraisal system that turns stone into ores. It works like an alternative take on Ex Nihilo: simpler, more convenient, and with plenty of room for expansion. It is intended for skyblock packs. This branch targets Minecraft 1.20.1 and Forge 47.4.x.
 
 ![Creative inventory](docs/readme/creative_inventory.png)
 

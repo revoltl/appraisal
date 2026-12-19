@@ -5,13 +5,13 @@ import com.ruivo.appraisal.item.AppraisalTool;
 import com.ruivo.appraisal.plugin.tool.PluginConfigurableTool;
 import com.ruivo.appraisal.registry.ModEnchantments;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.List;
 import java.util.Locale;
@@ -38,8 +38,7 @@ public final class AppraisalToolTooltip {
         int enchantLevel = 0;
         Player player = event.getEntity();
         if (player != null) {
-            Holder<Enchantment> enchantment = player.level().registryAccess()
-                    .holderOrThrow(ModEnchantments.LEEUWENHOEK);
+            Enchantment enchantment = ModEnchantments.LEEUWENHOEK.get();
             enchantLevel = stack.getEnchantmentLevel(enchantment);
         }
 

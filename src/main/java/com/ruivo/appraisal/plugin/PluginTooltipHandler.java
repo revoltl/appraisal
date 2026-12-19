@@ -1,6 +1,6 @@
 package com.ruivo.appraisal.plugin;
 
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * 插件 Tooltip 的事件入口。物品只要是 {@link PluginItem}，就按它的参数追加说明。

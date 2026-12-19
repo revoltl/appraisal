@@ -5,10 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.ruivo.appraisal.appraisal.AppraisalMode;
 import com.ruivo.appraisal.registry.ModRecipes;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -22,7 +19,7 @@ import java.util.List;
  * 鉴定配方。
  *
  * <p>duration 的单位是游戏刻，二十刻为一秒。加工进度按游戏刻推进，所以 {@code /tick rate}
- * 会改变它对应的现实时间，服务器卡顿时实际耗时也会变长。energy 的单位是 FE，即 NeoForge
+ * 会改变它对应的现实时间，服务器卡顿时实际耗时也会变长。energy 的单位是 FE，即 MinecraftForge
  * 的能量单位，原版没有能量概念。</p>
  *
  * <p>这两个字段供鉴定台与鉴定机读取。放大镜执行的是瞬时鉴定，不读取 duration 与 energy。</p>
@@ -30,7 +27,7 @@ import java.util.List;
  * <p>integrations 列出这份配方允许参与的内置联动。整合包覆盖配方时不写这个字段，
  * 联动整条跳过，配方以数据包里的为准。</p>
  */
-public record AppraisalRecipe(
+public record AppraisalRecipe(net.minecraft.resources.ResourceLocation getId,
         BlockSelector input,
         List<AppraisalOutput> outputs,
         int duration,
@@ -39,6 +36,16 @@ public record AppraisalRecipe(
         int minLevel,
         List<String> integrations
 ) implements Recipe<AppraisalRecipeInput> {
+
+    public AppraisalRecipe(BlockSelector input,
+        List<AppraisalOutput> outputs,
+        int duration,
+        int energy,
+        List<AppraisalMode> modes,
+        int minLevel,
+        List<String> integrations) {
+        this(new net.minecraft.resources.ResourceLocation("appraisal","generated"), input, outputs, duration, energy, modes, minLevel, integrations);
+    }
 
     public static final MapCodec<AppraisalRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             BlockSelector.CODEC.fieldOf("input").forGetter(AppraisalRecipe::input),
@@ -51,48 +58,6 @@ public record AppraisalRecipe(
             Codec.INT.optionalFieldOf("min_level", 0).forGetter(AppraisalRecipe::minLevel),
             Codec.STRING.listOf().optionalFieldOf("integrations", List.of()).forGetter(AppraisalRecipe::integrations)
     ).apply(instance, AppraisalRecipe::new));
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, AppraisalRecipe> STREAM_CODEC =
-            StreamCodec.of(AppraisalRecipe::encode, AppraisalRecipe::decode);
-
-    private static void encode(RegistryFriendlyByteBuf buf, AppraisalRecipe recipe) {
-        BlockSelector.STREAM_CODEC.encode(buf, recipe.input());
-        writeList(buf, recipe.outputs(), AppraisalOutput.STREAM_CODEC);
-        buf.writeVarInt(recipe.duration());
-        buf.writeVarInt(recipe.energy());
-        writeList(buf, recipe.modes(), AppraisalMode.STREAM_CODEC);
-        buf.writeVarInt(recipe.minLevel());
-        writeList(buf, recipe.integrations(), ByteBufCodecs.STRING_UTF8);
-    }
-
-    private static AppraisalRecipe decode(RegistryFriendlyByteBuf buf) {
-        BlockSelector input = BlockSelector.STREAM_CODEC.decode(buf);
-        List<AppraisalOutput> outputs = readList(buf, AppraisalOutput.STREAM_CODEC);
-        int duration = buf.readVarInt();
-        int energy = buf.readVarInt();
-        List<AppraisalMode> modes = readList(buf, AppraisalMode.STREAM_CODEC);
-        int minLevel = buf.readVarInt();
-        List<String> integrations = readList(buf, ByteBufCodecs.STRING_UTF8);
-        return new AppraisalRecipe(input, outputs, duration, energy, modes, minLevel, integrations);
-    }
-
-    private static <T> void writeList(RegistryFriendlyByteBuf buf, List<T> list,
-                                      StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-        buf.writeVarInt(list.size());
-        for (T value : list) {
-            codec.encode(buf, value);
-        }
-    }
-
-    private static <T> List<T> readList(RegistryFriendlyByteBuf buf,
-                                        StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-        int size = buf.readVarInt();
-        List<T> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            list.add(codec.decode(buf));
-        }
-        return List.copyOf(list);
-    }
 
     public AppraisalRecipe {
         if (outputs.isEmpty()) {
@@ -149,8 +114,8 @@ public record AppraisalRecipe(
     }
 
     @Override
-    public ItemStack assemble(AppraisalRecipeInput input, HolderLookup.Provider registries) {
-        return new ItemStack(outputs.getFirst().result().item().value());
+    public ItemStack assemble(AppraisalRecipeInput input, net.minecraft.core.RegistryAccess registries) {
+        return new ItemStack(outputs.get(0).result().item().value());
     }
 
     @Override
@@ -159,8 +124,8 @@ public record AppraisalRecipe(
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return new ItemStack(outputs.getFirst().result().item().value());
+    public ItemStack getResultItem(net.minecraft.core.RegistryAccess registries) {
+        return new ItemStack(outputs.get(0).result().item().value());
     }
 
     @Override

@@ -16,8 +16,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
 import org.joml.Matrix4f;
 
 /**
@@ -113,25 +113,25 @@ public class LavaGeneratorRenderer implements BlockEntityRenderer<LavaGeneratorB
 
         VertexConsumer consumer = buffers.getBuffer(RenderType.translucent());
         Matrix4f matrix = pose.last().pose();
-        consumer.addVertex(matrix, x0 / 16.0F, y / 16.0F, z0 / 16.0F)
-                .setColor(red, green, blue, 1.0F)
-                .setUv(sprite.getU(x0 / 16.0F), sprite.getV(z0 / 16.0F))
-                .setUv2(light, 0)
-                .setNormal(0.0F, 1.0F, 0.0F);
-        consumer.addVertex(matrix, x0 / 16.0F, y / 16.0F, z1 / 16.0F)
-                .setColor(red, green, blue, 1.0F)
-                .setUv(sprite.getU(x0 / 16.0F), sprite.getV(z1 / 16.0F))
-                .setUv2(light, 0)
-                .setNormal(0.0F, 1.0F, 0.0F);
-        consumer.addVertex(matrix, x1 / 16.0F, y / 16.0F, z1 / 16.0F)
-                .setColor(red, green, blue, 1.0F)
-                .setUv(sprite.getU(x1 / 16.0F), sprite.getV(z1 / 16.0F))
-                .setUv2(light, 0)
-                .setNormal(0.0F, 1.0F, 0.0F);
-        consumer.addVertex(matrix, x1 / 16.0F, y / 16.0F, z0 / 16.0F)
-                .setColor(red, green, blue, 1.0F)
-                .setUv(sprite.getU(x1 / 16.0F), sprite.getV(z0 / 16.0F))
-                .setUv2(light, 0)
-                .setNormal(0.0F, 1.0F, 0.0F);
+        consumer.vertex(matrix, x0 / 16.0F, y / 16.0F, z0 / 16.0F)
+                .color(red, green, blue, 1.0F)
+                .uv(sprite.getU(x0), sprite.getV(z0))
+                .uv2(light, 0)
+                .normal(0.0F, 1.0F, 0.0F).endVertex();
+        consumer.vertex(matrix, x0 / 16.0F, y / 16.0F, z1 / 16.0F)
+                .color(red, green, blue, 1.0F)
+                .uv(sprite.getU(x0), sprite.getV(z1))
+                .uv2(light, 0)
+                .normal(0.0F, 1.0F, 0.0F).endVertex();
+        consumer.vertex(matrix, x1 / 16.0F, y / 16.0F, z1 / 16.0F)
+                .color(red, green, blue, 1.0F)
+                .uv(sprite.getU(x1), sprite.getV(z1))
+                .uv2(light, 0)
+                .normal(0.0F, 1.0F, 0.0F).endVertex();
+        consumer.vertex(matrix, x1 / 16.0F, y / 16.0F, z0 / 16.0F)
+                .color(red, green, blue, 1.0F)
+                .uv(sprite.getU(x1), sprite.getV(z0))
+                .uv2(light, 0)
+                .normal(0.0F, 1.0F, 0.0F).endVertex();
     }
 }

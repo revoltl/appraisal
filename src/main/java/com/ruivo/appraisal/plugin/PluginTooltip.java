@@ -43,7 +43,7 @@ public final class PluginTooltip {
                     if (stat == PluginStat.EXPERIENCE_LEARNING) {
                         for (String device : List.of("machine", "trainer", "tool")) {
                             good.add(Component.translatable(stat.tooltipKey() + "." + device)
-                                    .withColor(GOOD_COLOR));
+                                    .withStyle(style -> style.withColor(GOOD_COLOR)));
                         }
                         continue;
                     }

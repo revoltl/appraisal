@@ -1,7 +1,7 @@
 package com.ruivo.appraisal.item;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 /**
  * 电动扫描仪的物品能量视图，读写扫描仪自己的能量组件。

@@ -9,9 +9,9 @@ import com.ruivo.appraisal.machine.ToolPluginMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 
@@ -22,19 +22,19 @@ public final class ModMenus {
 
     public static final Supplier<MenuType<AppraisalMachineMenu>> APPRAISAL_MACHINE =
             MENUS.register("appraisal_machine",
-                    () -> IMenuTypeExtension.create(AppraisalMachineMenu::new));
+                    () -> IForgeMenuType.create(AppraisalMachineMenu::new));
 
     public static final Supplier<MenuType<BlockDataCardMenu>> BLOCK_DATA_CARD =
             MENUS.register("block_data_card",
-                    () -> IMenuTypeExtension.create(BlockDataCardMenu::new));
+                    () -> IForgeMenuType.create(BlockDataCardMenu::new));
 
     public static final Supplier<MenuType<ModelTrainerMenu>> MODEL_TRAINER =
             MENUS.register("model_trainer",
-                    () -> IMenuTypeExtension.create(ModelTrainerMenu::new));
+                    () -> IForgeMenuType.create(ModelTrainerMenu::new));
 
     public static final Supplier<MenuType<PluginBoxMenu>> PLUGIN_BOX =
             MENUS.register("plugin_box",
-                    () -> IMenuTypeExtension.create(PluginBoxMenu::new));
+                    () -> IForgeMenuType.create(PluginBoxMenu::new));
 
     public static final Supplier<MenuType<ToolPluginMenu>> TOOL_PLUGINS =
             MENUS.register("tool_plugins",

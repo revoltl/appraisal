@@ -1,6 +1,6 @@
 package com.ruivo.appraisal.machine;
 
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.minecraftforge.energy.EnergyStorage;
 
 /**
  * 发电机的能量存储。只允许内部写入和外部抽取，外部不能反向充电。

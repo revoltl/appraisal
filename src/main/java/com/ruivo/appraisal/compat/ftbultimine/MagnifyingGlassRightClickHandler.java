@@ -2,7 +2,7 @@ package com.ruivo.appraisal.compat.ftbultimine;
 
 import com.ruivo.appraisal.item.AppraisalTool;
 import dev.ftb.mods.ftbultimine.api.rightclick.RightClickHandler;
-import dev.ftb.mods.ftbultimine.api.shape.ShapeContext;
+import dev.ftb.mods.ftbultimine.shape.ShapeContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

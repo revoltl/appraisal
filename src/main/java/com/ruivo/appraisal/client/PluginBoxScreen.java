@@ -11,11 +11,11 @@ import java.util.List;
 
 public final class PluginBoxScreen extends AppraisalContainerScreen<PluginBoxMenu> {
     private static final ResourceLocation BUTTON_BASE_9 =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_base_9.png");
+            new ResourceLocation("appraisal", "textures/gui/button_base_9.png");
     private static final ResourceLocation BUTTON_ICON_PLUGIN =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_plugin_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_plugin_icon.png");
     private static final ResourceLocation BUTTON_ICON_BACK =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/button_back_icon.png");
+            new ResourceLocation("appraisal", "textures/gui/button_back_icon.png");
 
     private final PluginStatPanel panel = new PluginStatPanel(MachinePluginStats.PLUGIN_BOX);
 
@@ -52,8 +52,8 @@ public final class PluginBoxScreen extends AppraisalContainerScreen<PluginBoxMen
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        return (menu.plugins() || menu.sharingPage()) && panel.scroll(x - leftPos, y - topPos, dy) || super.mouseScrolled(x, y, dx, dy);
+    public boolean mouseScrolled(double x, double y, double dy) {
+        return (menu.plugins() || menu.sharingPage()) && panel.scroll(x - leftPos, y - topPos, dy) || super.mouseScrolled(x, y, dy);
     }
 
     @Override
@@ -84,6 +84,7 @@ public final class PluginBoxScreen extends AppraisalContainerScreen<PluginBoxMen
 
     @Override
     public void render(GuiGraphics g, int x, int y, float partialTick) {
+        renderBackground(g);
         super.render(g, x, y, partialTick);
         if (menu.plugins()) PluginSlotBadges.render(g, font, menu::getPluginStack, leftPos, topPos);
         if (menu.plugins() || menu.sharingPage()) sharing.draw(g, font, menu, panel, leftPos, topPos, x, y);

@@ -1,7 +1,6 @@
 package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.plugin.PluginStats;
-import com.ruivo.appraisal.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +24,7 @@ public abstract class SharingMachine extends BlockEntity {
     @Override public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) {
-            sharing = server.getChunkAt(worldPosition).getData(ModAttachments.SHARING);
+            sharing = SharingIndex.at(server, worldPosition);
             sharing.join(this);
         }
     }

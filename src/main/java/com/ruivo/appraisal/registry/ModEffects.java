@@ -4,16 +4,16 @@ import com.ruivo.appraisal.AppraisalMod;
 import com.ruivo.appraisal.effect.MendeleevInsightEffect;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class ModEffects {
 
     public static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(Registries.MOB_EFFECT, AppraisalMod.MOD_ID);
 
-    public static final DeferredHolder<MobEffect, MobEffect> MENDELEEV_INSIGHT =
+    public static final RegistryObject<MobEffect> MENDELEEV_INSIGHT =
             EFFECTS.register("mendeleev_insight", MendeleevInsightEffect::new);
 
     private ModEffects() {

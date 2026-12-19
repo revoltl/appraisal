@@ -1,21 +1,21 @@
 package com.ruivo.appraisal.client;
 
 import com.ruivo.appraisal.registry.ModBlockEntities;
-import com.ruivo.appraisal.registry.ModItems;
+
 import com.ruivo.appraisal.registry.ModMenus;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.resources.ResourceLocation;
+
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * 客户端专用注册。只有在 Dist.CLIENT 下才会被加载。
@@ -26,21 +26,21 @@ public final class ClientSetup {
     }
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(GogglesArmorTexture::register));
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GogglesArmorTexture::register));
         modBus.addListener(ClientSetup::registerGuiLayers);
         modBus.addListener(ScannerAnimation::stitched);
-        NeoForge.EVENT_BUS.addListener(ScannerAnimation::tick);
-        modBus.addListener(ClientSetup::registerScreens);
+        MinecraftForge.EVENT_BUS.addListener(ScannerAnimation::tick);
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(ClientSetup::registerScreens));
         modBus.addListener(ClientSetup::registerBlockEntityRenderers);
-        modBus.addListener(ClientSetup::registerItemExtensions);
-        NeoForge.EVENT_BUS.addListener(AppraisalOverlay::onRenderLevelStage);
-        NeoForge.EVENT_BUS.addListener(AppraisalOverlay::onScroll);
-        NeoForge.EVENT_BUS.addListener(SharingOverlay::render);
-        NeoForge.EVENT_BUS.addListener(AppraisalToolTooltip::onTooltip);
+
+        MinecraftForge.EVENT_BUS.addListener(AppraisalOverlay::onRenderLevelStage);
+        MinecraftForge.EVENT_BUS.addListener(AppraisalOverlay::onScroll);
+        MinecraftForge.EVENT_BUS.addListener(SharingOverlay::render);
+        MinecraftForge.EVENT_BUS.addListener(AppraisalToolTooltip::onTooltip);
     }
 
-    private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(new IClientItemExtensions() {
+    public static IClientItemExtensions goggles() {
+        return new IClientItemExtensions() {
             private final GogglesModel model = new GogglesModel();
 
             @Override
@@ -48,7 +48,7 @@ public final class ClientSetup {
                     HumanoidModel<?> original) {
                 return model;
             }
-        }, ModItems.APPRAISER_GOGGLES.get());
+        };
     }
 
     private static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -64,17 +64,17 @@ public final class ClientSetup {
                 LavaGeneratorRenderer::new);
     }
 
-    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
+    private static void registerGuiLayers(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll(
-                ResourceLocation.fromNamespaceAndPath("appraisal", "appraisal_info"),
-                AppraisalOverlay::render);
+                "appraisal_info",
+                (gui,graphics,partial,w,h) -> AppraisalOverlay.render(graphics,partial));
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenus.APPRAISAL_MACHINE.get(), AppraisalMachineScreen::new);
-        event.register(ModMenus.BLOCK_DATA_CARD.get(), BlockDataCardScreen::new);
-        event.register(ModMenus.MODEL_TRAINER.get(), ModelTrainerScreen::new);
-        event.register(ModMenus.PLUGIN_BOX.get(), PluginBoxScreen::new);
-        event.register(ModMenus.TOOL_PLUGINS.get(), ToolPluginScreen::new);
+    private static void registerScreens() {
+        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.APPRAISAL_MACHINE.get(), AppraisalMachineScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.BLOCK_DATA_CARD.get(), BlockDataCardScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.MODEL_TRAINER.get(), ModelTrainerScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.PLUGIN_BOX.get(), PluginBoxScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.TOOL_PLUGINS.get(), ToolPluginScreen::new);
     }
 }

@@ -2,7 +2,7 @@ package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.experience.ExperienceRules;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +37,7 @@ public abstract class LearningMachine extends SharingMachine {
     }
 
     final int withdraw(int requested) {
-        int amount = Math.clamp(requested, 0, experience);
+        int amount = net.minecraft.util.Mth.clamp(requested, 0, experience);
         if (amount > 0) {
             experience -= amount;
             setChanged();
@@ -45,15 +45,15 @@ public abstract class LearningMachine extends SharingMachine {
         return amount;
     }
 
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("learningXp", experience);
         tag.putInt("learningLevels", upgrades);
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
         experience = Math.max(0, tag.getInt("learningXp"));
-        upgrades = Math.clamp(tag.getInt("learningLevels"), 0, ExperienceRules.MAX_UPGRADES);
+        upgrades = net.minecraft.util.Mth.clamp(tag.getInt("learningLevels"), 0, ExperienceRules.MAX_UPGRADES);
     }
 }

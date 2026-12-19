@@ -4,8 +4,6 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -28,21 +26,6 @@ public record BlockSelector(@Nullable Block block, @Nullable TagKey<Block> tag) 
                     value -> new BlockSelector(null, value)
             ),
             selector -> selector.tag() != null ? Either.right(selector.tag()) : Either.left(selector.block())
-    );
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, BlockSelector> STREAM_CODEC = StreamCodec.of(
-            (buf, selector) -> {
-                if (selector.tag() != null) {
-                    buf.writeBoolean(true);
-                    buf.writeResourceLocation(selector.tag().location());
-                } else {
-                    buf.writeBoolean(false);
-                    buf.writeResourceLocation(BuiltInRegistries.BLOCK.getKey(selector.block()));
-                }
-            },
-            buf -> buf.readBoolean()
-                    ? new BlockSelector(null, TagKey.create(Registries.BLOCK, buf.readResourceLocation()))
-                    : new BlockSelector(BuiltInRegistries.BLOCK.get(buf.readResourceLocation()), null)
     );
 
     public BlockSelector {

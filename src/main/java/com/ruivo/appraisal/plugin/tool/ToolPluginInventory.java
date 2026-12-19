@@ -1,16 +1,16 @@
 package com.ruivo.appraisal.plugin.tool;
 
-import com.ruivo.appraisal.registry.ModDataComponents;
+import com.ruivo.appraisal.registry.StackData;
 import com.ruivo.appraisal.registry.ModTags;
 import com.ruivo.appraisal.plugin.PluginItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 鉴定工具上的九个插件槽。数据存在物品组件里，菜单打开时读取，槽位变化时写回。
+ * 鉴定工具上的九个插件槽。数据存在物品 NBT里，菜单打开时读取，槽位变化时写回。
  */
 public final class ToolPluginInventory extends ItemStackHandler {
 
@@ -22,7 +22,7 @@ public final class ToolPluginInventory extends ItemStackHandler {
     public ToolPluginInventory(ItemStack tool) {
         super(SLOTS);
         this.tool = tool;
-        List<ItemStack> stored = tool.getOrDefault(ModDataComponents.TOOL_PLUGINS.get(), List.of());
+        List<ItemStack> stored = StackData.TOOL_PLUGINS.read(tool);
         loading = true;
         for (int index = 0; index < Math.min(stored.size(), SLOTS); index++) {
             setStackInSlot(index, stored.get(index).copy());
@@ -65,7 +65,7 @@ public final class ToolPluginInventory extends ItemStackHandler {
         for (int index = 0; index < SLOTS; index++) {
             stacks.add(getStackInSlot(index).copy());
         }
-        tool.set(ModDataComponents.TOOL_PLUGINS.get(), List.copyOf(stacks));
+        StackData.TOOL_PLUGINS.write(tool, List.copyOf(stacks));
         if (tool.getItem() instanceof PluginConfigurableTool configurable) {
             configurable.onPluginsChanged(tool);
         }

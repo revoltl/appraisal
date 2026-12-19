@@ -3,10 +3,7 @@ package com.ruivo.appraisal.recipe;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -20,13 +17,6 @@ public record WeightedResult(Item item, int count, int weight) {
             Codec.INT.optionalFieldOf("count", 1).forGetter(WeightedResult::count),
             Codec.INT.optionalFieldOf("weight", 1).forGetter(WeightedResult::weight)
     ).apply(instance, WeightedResult::new));
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, WeightedResult> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.registry(Registries.ITEM), WeightedResult::item,
-                    ByteBufCodecs.VAR_INT, WeightedResult::count,
-                    ByteBufCodecs.VAR_INT, WeightedResult::weight,
-                    WeightedResult::new);
 
     public WeightedResult {
         if (count < 1) {

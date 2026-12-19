@@ -16,7 +16,7 @@ import java.util.Set;
 /** 每个界面独立持有两栏滚动状态。只有插件统计变化时才重新排版。 */
 final class PluginStatPanel {
     private static final net.minecraft.resources.ResourceLocation DISPENSER =
-            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png");
+            new net.minecraft.resources.ResourceLocation("minecraft", "textures/gui/container/dispenser.png");
     private static final int TOP = PluginSlotLayout.ORIGIN_Y - 1;
     private static final int WIDTH = 53;
     private static final int HEIGHT = 3 * PluginSlotLayout.SLOT_STEP;
@@ -89,7 +89,7 @@ final class PluginStatPanel {
 
         boolean scroll(double mouseX, double delta) {
             if (mouseX < x || mouseX >= x + WIDTH || lines.size() <= ROWS) return false;
-            offset = Math.clamp(offset + (delta > 0 ? -1 : 1), 0, lines.size() - ROWS);
+            offset = net.minecraft.util.Mth.clamp(offset + (delta > 0 ? -1 : 1), 0, lines.size() - ROWS);
             return true;
         }
 

@@ -9,8 +9,8 @@ import com.ruivo.appraisal.machine.PluginBoxBlockEntity;
 import com.ruivo.appraisal.machine.NeutronGuideTowerBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 

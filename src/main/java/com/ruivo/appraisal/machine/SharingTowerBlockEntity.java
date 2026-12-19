@@ -1,9 +1,8 @@
 package com.ruivo.appraisal.machine;
 
-import com.ruivo.appraisal.registry.ModAttachments;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +23,7 @@ public final class SharingTowerBlockEntity extends BlockEntity {
         super.onLoad();
         if (level instanceof ServerLevel server) {
             powered = level.hasNeighborSignal(worldPosition);
-            network = server.getChunkAt(worldPosition).getData(ModAttachments.SHARING);
+            network = SharingIndex.at(server, worldPosition);
             network.join(this);
         }
     }
@@ -63,17 +62,20 @@ public final class SharingTowerBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public CompoundTag getUpdateTag() {
         var tag = new CompoundTag();
         tag.putInt("sharing", status.ordinal());
         return tag;
     }
 
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
         if (tag.contains("sharing")) {
             var states = PluginSharing.State.values();
-            status = states[Math.clamp(tag.getInt("sharing"), 0, states.length - 1)];
+            status = states[net.minecraft.util.Mth.clamp(tag.getInt("sharing"), 0, states.length - 1)];
         }
+    }
+    @Override public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(getBlockPos()).inflate(0,0.25,0);
     }
 }

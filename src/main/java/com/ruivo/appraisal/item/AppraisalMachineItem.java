@@ -19,7 +19,7 @@ public class AppraisalMachineItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip,
                                 TooltipFlag flag) {
         MachineTooltip.appendStatus(stack, tooltip);
         tooltip.add(Component.translatable("tooltip.appraisal.appraisal_machine.usage")

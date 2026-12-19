@@ -1,22 +1,16 @@
 package com.ruivo.appraisal.network;
 
 import com.ruivo.appraisal.machine.PluginSharing;
-import com.ruivo.appraisal.machine.SharingMenu;
+
 import com.ruivo.appraisal.plugin.PluginItem;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Only the icon id and effective counts travel over the wire. No model components. */
-public record SharingPayload(int menuId, PluginSharing.View view) implements CustomPacketPayload {
-    public static final Type<SharingPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("appraisal", "sharing"));
-    public static final StreamCodec<FriendlyByteBuf, SharingPayload> CODEC = StreamCodec.of(
-            (buf, value) -> {
+public record SharingPayload(int menuId, PluginSharing.View view) {
+    static void write(SharingPayload value,FriendlyByteBuf buf) {
                 buf.writeVarInt(value.menuId);
                 buf.writeCollection(value.view.pages(), (b, page) -> {
                     b.writeBlockPos(page.pos());
@@ -30,7 +24,9 @@ public record SharingPayload(int menuId, PluginSharing.View view) implements Cus
                         b.writeEnum(cell.result());
                     }
                 });
-            }, buf -> new SharingPayload(buf.readVarInt(), new PluginSharing.View(buf.readList(b -> {
+            }
+    static SharingPayload read(FriendlyByteBuf buf){
+        return new SharingPayload(buf.readVarInt(), new PluginSharing.View(buf.readList(b -> {
                 var pos = b.readBlockPos();
                 var state = b.readEnum(PluginSharing.State.class);
                 var cells = new ArrayList<PluginSharing.Cell>(9);
@@ -41,13 +37,6 @@ public record SharingPayload(int menuId, PluginSharing.View view) implements Cus
                                     b.readVarInt(), b.readEnum(PluginSharing.Result.class)));
                 }
                 return new PluginSharing.Page(pos, state, List.copyOf(cells));
-            }))));
-
-    @Override public Type<?> type() { return TYPE; }
-
-    public static void handle(SharingPayload payload, IPayloadContext context) {
-        if (context.player().containerMenu instanceof SharingMenu menu && menu.containerId == payload.menuId) {
-            menu.receive(payload.view);
-        }
+            })));
     }
 }

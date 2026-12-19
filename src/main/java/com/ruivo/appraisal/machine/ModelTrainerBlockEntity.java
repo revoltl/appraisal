@@ -15,8 +15,7 @@ import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModTags;
 import com.ruivo.appraisal.training.TrainingResults;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -28,15 +27,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -96,7 +92,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     private int recipeEpoch = -1;
 
     // CONTAINER 是不可变组件，只有卡内容、目标配方、等级或权限变化才重新统计。
-    private record Samples(ItemContainerContents contents, AppraisalRecipe recipe, int epoch,
+    private record Samples(CompoundTag contents, AppraisalRecipe recipe, int epoch,
                            int level, boolean infinite, Map<Item, Integer> counts) {}
     private Samples samples;
 
@@ -310,7 +306,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         return coolantInfo.valid() ? coolantInfo.efficiency() : 0.0D;
     }
 
-    public net.neoforged.neoforge.fluids.FluidStack getCoolantFluid() {
+    public net.minecraftforge.fluids.FluidStack getCoolantFluid() {
         return coolant.getFluid();
     }
 
@@ -486,14 +482,15 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     }
 
     private Map<Item, Integer> countTrainable(ItemStack card, AppraisalRecipe recipe, int level) {
-        ItemContainerContents contents = card.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        CompoundTag sampleTag = card.getTagElement("appraisal");
         boolean infinite = pluginStats().infinitePossibility();
         int epoch = RecipeEpoch.current();
-        if (samples != null && samples.contents() == contents && samples.recipe() == recipe
+        if (samples != null && java.util.Objects.equals(samples.contents(), sampleTag) && samples.recipe() == recipe
                 && samples.epoch() == epoch && samples.level() == level && samples.infinite() == infinite) {
             return samples.counts();
         }
 
+        var contents = com.ruivo.appraisal.item.CardContents.read(card);
         Map<Item, Integer> counts = new LinkedHashMap<>();
         for (int index = 0; index < contents.getSlots(); index++) {
             ItemStack stack = contents.getStackInSlot(index);
@@ -513,7 +510,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
                 counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
             }
         }
-        samples = new Samples(contents, recipe, epoch, level, infinite, counts);
+        samples = new Samples(sampleTag == null ? null : sampleTag.copy(), recipe, epoch, level, infinite, counts);
         return counts;
     }
 
@@ -604,8 +601,8 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
                 String nameKey = ModelNames.random(modelPlugin.family(), level.random);
                 var customName = Component.translatable("model.appraisal.named",
                         Component.translatable(nameKey));
-                customName.withColor(modelPlugin.nameColor()).withStyle(style -> style.withItalic(false));
-                pluginStack.set(DataComponents.CUSTOM_NAME, customName);
+                customName.withStyle(style -> style.withColor(modelPlugin.nameColor())).withStyle(style -> style.withItalic(false));
+                pluginStack.setHoverName(customName);
             }
         }
 
@@ -618,8 +615,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     }
 
     private void consumeCard(ItemStack card, List<Entry> entries) {
-        ItemContainerContents contents = card.getOrDefault(
-                DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        com.ruivo.appraisal.item.CardContents contents = com.ruivo.appraisal.item.CardContents.read(card);
         List<ItemStack> items = new ArrayList<>(contents.getSlots());
         for (int index = 0; index < contents.getSlots(); index++) {
             ItemStack stack = contents.getStackInSlot(index).copy();
@@ -631,7 +627,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
             }
             items.add(stack);
         }
-        card.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+        com.ruivo.appraisal.item.CardContents.write(card, items);
     }
 
     private void cancelTraining() {
@@ -743,11 +739,20 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
         return requiredLevel;
     }
 
-    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.MODEL_TRAINER.get(), (trainer, side) -> trainer.energy);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.MODEL_TRAINER.get(), (trainer, side) -> trainer.coolant);
+    private final Ports ports = new Ports();
+
+    @Override public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction face) {
+        if (!isRemoved()) {
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) return ports.expose(cap, energy);
+            if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER) return ports.expose(cap, coolant);
+        }
+        return super.getCapability(cap, face);
+    }
+
+    @Override public void invalidateCaps() {
+        super.invalidateCaps();
+        ports.invalidate();
     }
 
     @Override
@@ -762,12 +767,12 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("inventory", inventory.serializeNBT(registries));
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("inventory", inventory.serializeNBT());
         tag.putInt("energy", energy.getEnergyStored());
         CompoundTag coolantTag = new CompoundTag();
-        coolant.writeToNBT(registries, coolantTag);
+        coolant.writeToNBT(coolantTag);
         tag.put("coolant", coolantTag);
         tag.putBoolean("training", training);
         if (training && plan != null) tag.put("trainingTerms", plan.terms());
@@ -779,9 +784,9 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        inventory.deserializeNBT(tag.getCompound("inventory"));
         cachedStats = null;
         samples = null;
         plan = null;
@@ -798,7 +803,7 @@ public class ModelTrainerBlockEntity extends LearningMachine implements MenuProv
                 AppraisalConfig.MODEL_TRAINER_ENERGY_TRANSFER.get() * stats.transferMultiplier()));
         energy.setEnergy(tag.getInt("energy"));
         if (tag.contains("coolant")) {
-            coolant.readFromNBT(registries, tag.getCompound("coolant"));
+            coolant.readFromNBT(tag.getCompound("coolant"));
         }
         training = tag.getBoolean("training");
         savedPlan = training && tag.contains("trainingTerms") ? tag.getCompound("trainingTerms").copy() : null;

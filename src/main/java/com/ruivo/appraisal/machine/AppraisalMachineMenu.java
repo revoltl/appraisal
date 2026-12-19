@@ -13,8 +13,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -162,7 +162,7 @@ public class AppraisalMachineMenu extends LearningMenu {
             addSlot(new Slot(inventory, column, 8 + column * 18, 142));
         }
 
-        addDataSlots(data);
+        for (int i=0; i<data.getCount(); ++i) syncInt(net.minecraft.world.inventory.DataSlot.forContainer(data,i));
         addLearningData();
     }
 
@@ -175,7 +175,7 @@ public class AppraisalMachineMenu extends LearningMenu {
     }
 
     public int activeThreads() {
-        return Math.clamp(getData(DATA_THREADS), 1, INPUT_COUNT);
+        return net.minecraft.util.Mth.clamp(getData(DATA_THREADS), 1, INPUT_COUNT);
     }
 
     private boolean isClientSide() {
@@ -201,7 +201,6 @@ public class AppraisalMachineMenu extends LearningMenu {
     public int getPage() {
         return page;
     }
-
 
     public int getStoragePages() {
         int size = machine.getStorageKeys().size();
@@ -339,7 +338,6 @@ public class AppraisalMachineMenu extends LearningMenu {
         }
         return copy;
     }
-
 
     private class StorageSlot extends Slot {
 

@@ -19,7 +19,7 @@ public class PluginBoxItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip,
                                 TooltipFlag flag) {
         PluginStats stats = GeneratorTooltip.readStats(stack, context,
                 PluginBoxBlockEntity.SLOTS, PluginBoxBlockEntity.TOOLS);

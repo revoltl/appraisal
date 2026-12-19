@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class BlockDataCardScreen extends AppraisalContainerScreen<BlockDataCardMenu> {
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/gui/container/shulker_box.png");
+            new ResourceLocation("minecraft", "textures/gui/container/shulker_box.png");
 
     public BlockDataCardScreen(BlockDataCardMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -20,6 +20,7 @@ public class BlockDataCardScreen extends AppraisalContainerScreen<BlockDataCardM
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
     }

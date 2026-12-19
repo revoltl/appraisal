@@ -1,6 +1,6 @@
 # Appraisal 整合包作者指南
 
-适用于 Minecraft 1.21.1、NeoForge、Appraisal 0.1.6。脚本示例使用 KubeJS 2101。改机器基础值只需要通用配置文件。改配方或标签可以选择 KubeJS，也可以使用原生数据包。
+适用于 Minecraft 1.20.1、Forge、Appraisal 0.1.6。脚本示例使用 KubeJS 2001。改机器基础值只需要通用配置文件。改配方或标签可以选择 KubeJS，也可以使用原生数据包。
 
 ## 按目标查找
 
@@ -23,7 +23,7 @@
 
 ## 只使用数据包
 
-在 Minecraft 1.21.1 中，配方路径为 `data/<命名空间>/recipe/<名称>.json`。例如，在现有数据包中保存下面的文件为 `data/mypack/recipe/leaves_to_stick.json`，就能得到与第一个 KubeJS 示例相同的配方。两种方式只需使用一种。
+在 Minecraft 1.20.1 中，配方路径为 `data/<命名空间>/recipes/<名称>.json`。例如，在现有数据包中保存下面的文件为 `data/mypack/recipes/leaves_to_stick.json`，就能得到与第一个 KubeJS 示例相同的配方。两种方式只需使用一种。
 
 ```json
 {
@@ -39,7 +39,7 @@
 }
 ```
 
-覆盖默认配方时，在优先级更高的数据包中使用与原文件完全相同的命名空间和相对路径。例如 `data/appraisal/recipe/stone.json` 对应 `appraisal:stone`。JSON 需要双引号，不能带 JavaScript 注释、尾逗号或 `ServerEvents.recipes` 外壳。
+覆盖默认配方时，在优先级更高的数据包中使用与原文件完全相同的命名空间和相对路径。例如 `data/appraisal/recipes/stone.json` 对应 `appraisal:stone`。JSON 需要双引号，不能带 JavaScript 注释、尾逗号或 `ServerEvents.recipes` 外壳。
 
 ## 出现问题时
 
@@ -51,4 +51,4 @@
 | 配置改了但数值没变化 | 检查实例路径、是否重启、旧机器保存的等级、本机插件和区块分享 |
 | 老整合包迁移后配方重复 | 检查原来复制到实例的 `appraisal_recipe.js`、`appraisal_coolant.js`、`appraisal_decay.js` 和 `appraisal_neutron_guide.js`。先合并规则再启用新脚本 |
 
-[默认配方](../src/main/resources/data/appraisal/recipe/)　[默认标签](../src/main/resources/data/appraisal/tags/)　[返回项目首页](../README.zh_cn.md)
+[默认配方](../src/main/resources/data/appraisal/recipes/)　[默认标签](../src/main/resources/data/appraisal/tags/)　[返回项目首页](../README.zh_cn.md)

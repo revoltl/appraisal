@@ -37,7 +37,7 @@ import java.util.Locale;
 public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalRecipe> {
 
     public static final RecipeType<AppraisalRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "01_appraisal"), AppraisalRecipe.class);
+            new ResourceLocation("appraisal", "01_appraisal"), AppraisalRecipe.class);
 
     private static final int WIDTH = 176;
     private static final int HEIGHT = 140;
@@ -51,15 +51,17 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
     private static final int ROWS = 4;
 
     private static final ResourceLocation LEVEL_FRAME =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/level_frame.png");
+            new ResourceLocation("appraisal", "textures/gui/level_frame.png");
 
     private static final int LEVEL_FRAMES = 15;
     private static final int LEVEL_FRAME_HEIGHT = 240;
 
     private final IDrawable background;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
 
     public AppraisalRecipeCategory(IGuiHelper guiHelper) {
+        this.slotBackground = new JeiSlotBackground(guiHelper);
         this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModItems.MAGNIFYING_GLASS.get()));
     }
@@ -111,7 +113,7 @@ public final class AppraisalRecipeCategory implements IRecipeCategory<AppraisalR
     @Override
     public void draw(AppraisalRecipe recipe, IRecipeSlotsView slotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
-        JeiSlotBackground.draw(graphics, INPUT_X, INPUT_Y);
+        slotBackground.draw(graphics, INPUT_X, INPUT_Y);
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, 300.0F);
 

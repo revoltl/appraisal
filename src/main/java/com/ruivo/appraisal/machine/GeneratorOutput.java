@@ -4,9 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * 发电机共用的能量输出、满电判断和红石判断。
@@ -34,7 +33,7 @@ public final class GeneratorOutput {
             if (stack.isEmpty()) {
                 continue;
             }
-            IEnergyStorage tool = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+            IEnergyStorage tool = stack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY).orElse(null);
             if (tool == null || !tool.canReceive()) {
                 continue;
             }
@@ -57,7 +56,7 @@ public final class GeneratorOutput {
             if (budget <= 0 || energy.getEnergyStored() <= 0) {
                 return;
             }
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK,
+            IEnergyStorage target = Ports.find(level,net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY,
                     pos.relative(direction), direction.getOpposite());
             if (target == null || !target.canReceive()) {
                 continue;

@@ -1,34 +1,34 @@
 package com.ruivo.appraisal;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class AppraisalConfig {
 
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.IntValue DURABILITY_COST;
-    public static final ModConfigSpec.IntValue SCANNER_CAPACITY;
-    public static final ModConfigSpec.BooleanValue ALLOW_BLOCK_ENTITIES;
-    public static final ModConfigSpec.IntValue MACHINE_LEVEL;
-    public static final ModConfigSpec.IntValue MACHINE_ENERGY_CAPACITY;
-    public static final ModConfigSpec.IntValue MACHINE_ENERGY_TRANSFER;
-    public static final ModConfigSpec.IntValue MODEL_TRAINER_LEVEL;
-    public static final ModConfigSpec.IntValue MODEL_TRAINER_ENERGY_CAPACITY;
-    public static final ModConfigSpec.IntValue MODEL_TRAINER_ENERGY_TRANSFER;
-    public static final ModConfigSpec.IntValue MODEL_TRAINER_TRAINING_TIME;
-    public static final ModConfigSpec.IntValue COOLANT_INTERVAL;
-    public static final ModConfigSpec.IntValue MAX_SHARING_TOWERS;
-    public static final ModConfigSpec.IntValue PLUGIN_BOX_CAPACITY;
-    public static final ModConfigSpec.IntValue PLUGIN_BOX_TRANSFER;
-    public static final ModConfigSpec.IntValue DECAY_GENERATOR_CAPACITY;
-    public static final ModConfigSpec.IntValue DECAY_GENERATOR_TRANSFER;
-    public static final ModConfigSpec.IntValue DECAY_GENERATOR_GENERATION;
-    public static final ModConfigSpec.IntValue LAVA_GENERATOR_CAPACITY;
-    public static final ModConfigSpec.IntValue LAVA_GENERATOR_TRANSFER;
-    public static final ModConfigSpec.IntValue LAVA_GENERATOR_GENERATION;
-    public static final ModConfigSpec.IntValue LAVA_GENERATOR_STONE_MB;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.IntValue DURABILITY_COST;
+    public static final ForgeConfigSpec.IntValue SCANNER_CAPACITY;
+    public static final ForgeConfigSpec.BooleanValue ALLOW_BLOCK_ENTITIES;
+    public static final ForgeConfigSpec.IntValue MACHINE_LEVEL;
+    public static final ForgeConfigSpec.IntValue MACHINE_ENERGY_CAPACITY;
+    public static final ForgeConfigSpec.IntValue MACHINE_ENERGY_TRANSFER;
+    public static final ForgeConfigSpec.IntValue MODEL_TRAINER_LEVEL;
+    public static final ForgeConfigSpec.IntValue MODEL_TRAINER_ENERGY_CAPACITY;
+    public static final ForgeConfigSpec.IntValue MODEL_TRAINER_ENERGY_TRANSFER;
+    public static final ForgeConfigSpec.IntValue MODEL_TRAINER_TRAINING_TIME;
+    public static final ForgeConfigSpec.IntValue COOLANT_INTERVAL;
+    public static final ForgeConfigSpec.IntValue MAX_SHARING_TOWERS;
+    public static final ForgeConfigSpec.IntValue PLUGIN_BOX_CAPACITY;
+    public static final ForgeConfigSpec.IntValue PLUGIN_BOX_TRANSFER;
+    public static final ForgeConfigSpec.IntValue DECAY_GENERATOR_CAPACITY;
+    public static final ForgeConfigSpec.IntValue DECAY_GENERATOR_TRANSFER;
+    public static final ForgeConfigSpec.IntValue DECAY_GENERATOR_GENERATION;
+    public static final ForgeConfigSpec.IntValue LAVA_GENERATOR_CAPACITY;
+    public static final ForgeConfigSpec.IntValue LAVA_GENERATOR_TRANSFER;
+    public static final ForgeConfigSpec.IntValue LAVA_GENERATOR_GENERATION;
+    public static final ForgeConfigSpec.IntValue LAVA_GENERATOR_STONE_MB;
 
     static {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
         DURABILITY_COST = builder
                 .comment("每次成功鉴定消耗的放大镜耐久点数\nDurability consumed from the magnifying glass per successful appraisal.")

@@ -1,6 +1,6 @@
 package com.ruivo.appraisal.compat.ftbultimine;
 
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /**
  * FTB Ultimine 是可选的联动模组。这里只做存在性判断，真正的 API 调用放在

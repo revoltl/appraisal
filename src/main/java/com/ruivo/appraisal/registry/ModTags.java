@@ -18,30 +18,30 @@ public final class ModTags {
 
         public static final TagKey<Item> PLUGINS = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "plugins"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "plugins"));
 
         public static final TagKey<Item> APPRAISAL_TOOLS = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "appraisal_tools"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "appraisal_tools"));
 
         public static final TagKey<Item> NEUTRON_GUIDE_INPUTS = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "neutron_guide_inputs"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "neutron_guide_inputs"));
 
         public static final TagKey<Item> NEUTRON_GUIDE_OUTPUTS = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "neutron_guide_outputs"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "neutron_guide_outputs"));
 
         public static final TagKey<Item> MODEL_TRAINING_PLUGINS = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "model_training_plugins"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "model_training_plugins"));
 
         public static final TagKey<Item> SHARING_BLACKLIST = TagKey.create(
                 net.minecraft.core.registries.Registries.ITEM,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("appraisal", "sharing_blacklist"));
+                new net.minecraft.resources.ResourceLocation("appraisal", "sharing_blacklist"));
         public static final TagKey<Item> INFINITE_BLACKLIST = TagKey.create(
                 Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(AppraisalMod.MOD_ID, "infinite_blacklist"));
+                new ResourceLocation(AppraisalMod.MOD_ID, "infinite_blacklist"));
 
         private Items() {
         }

@@ -2,7 +2,6 @@ package com.ruivo.appraisal.machine;
 
 import com.ruivo.appraisal.item.BlockDataCardItem;
 import com.ruivo.appraisal.registry.ModMenus;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -10,9 +9,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,8 +69,7 @@ public class BlockDataCardMenu extends AbstractContainerMenu {
 
     private void loadContents() {
         loading = true;
-        ItemContainerContents contents = cardStack.getOrDefault(
-                DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        com.ruivo.appraisal.item.CardContents contents = com.ruivo.appraisal.item.CardContents.read(cardStack);
         List<ItemStack> items = contents.stream().toList();
         for (int index = 0; index < Math.min(items.size(), handler.getSlots()); index++) {
             handler.setStackInSlot(index, items.get(index).copy());
@@ -88,7 +85,7 @@ public class BlockDataCardMenu extends AbstractContainerMenu {
         for (int index = 0; index < handler.getSlots(); index++) {
             items.add(handler.getStackInSlot(index).copy());
         }
-        cardStack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+        com.ruivo.appraisal.item.CardContents.write(cardStack, items);
         playerInventory.setChanged();
     }
 

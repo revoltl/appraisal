@@ -24,7 +24,7 @@ import java.util.Locale;
 public final class CoolantJeiCategory implements IRecipeCategory<CoolantRecipe> {
 
     public static final RecipeType<CoolantRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "03_coolant"), CoolantRecipe.class);
+            new ResourceLocation("appraisal", "03_coolant"), CoolantRecipe.class);
 
     private static final int WIDTH = 140;
     private static final int HEIGHT = 40;
@@ -33,8 +33,10 @@ public final class CoolantJeiCategory implements IRecipeCategory<CoolantRecipe> 
 
     private final IDrawable background;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
 
     public CoolantJeiCategory(IGuiHelper guiHelper) {
+        this.slotBackground = new JeiSlotBackground(guiHelper);
         this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModItems.COOLANT_PLUGIN.get()));
     }
@@ -67,7 +69,7 @@ public final class CoolantJeiCategory implements IRecipeCategory<CoolantRecipe> 
     @Override
     public void draw(CoolantRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
-        JeiSlotBackground.draw(graphics, SLOT_X, SLOT_Y);
+        slotBackground.draw(graphics, SLOT_X, SLOT_Y);
         Font font = Minecraft.getInstance().font;
         double efficiency = recipe.efficiency();
         String efficiencyText = String.format(Locale.ROOT, "%.0f%%", efficiency * 100.0D);

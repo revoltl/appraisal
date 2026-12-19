@@ -1,8 +1,5 @@
 package com.ruivo.appraisal.machine;
 
-import com.mojang.serialization.MapCodec;
-import com.ruivo.appraisal.plugin.PluginItem;
-import com.ruivo.appraisal.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,11 +8,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -32,7 +28,6 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 import javax.annotation.Nullable;
 
@@ -53,11 +48,6 @@ public class LavaGeneratorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(LavaGeneratorBlock::new);
-    }
-
-    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, LIT);
     }
@@ -68,7 +58,7 @@ public class LavaGeneratorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -124,29 +114,38 @@ public class LavaGeneratorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        var stack = player.getItemInHand(hand);
+        if (!stack.isEmpty()) {
+            var result = useItemOn(stack,state,level,pos,player,hand,hit);
+            if (result != InteractionResult.PASS) return result;
+        }
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state,level,pos,player,hit) : InteractionResult.PASS;
+    }
+
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (!(blockEntity instanceof LavaGeneratorBlockEntity generator)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
         if (GeneratorCornerInteraction.isCenter(hit, pos)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         int slot = GeneratorCornerInteraction.slot(hit, pos, LavaGeneratorBlockEntity.PLUGIN_START);
         if (!GeneratorCornerInteraction.canInsert(stack)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         return GeneratorCornerInteraction.insert(generator.pluginInventory(), slot, stack,
                 GeneratorCornerInteraction.plugin(stack), level, pos);
     }
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
@@ -180,8 +179,7 @@ public class LavaGeneratorBlock extends BaseEntityBlock {
                               @Nullable BlockEntity blockEntity, ItemStack tool) {
         ItemStack drop = new ItemStack(this);
         if (blockEntity instanceof LavaGeneratorBlockEntity generator) {
-            drop.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA,
-                    CustomData.of(generator.saveWithFullMetadata(level.registryAccess())));
+            drop.addTagElement("BlockEntityTag", generator.saveWithFullMetadata());
         }
         popResource(level, pos, drop);
     }

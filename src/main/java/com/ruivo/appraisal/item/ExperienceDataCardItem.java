@@ -1,7 +1,7 @@
 package com.ruivo.appraisal.item;
 
 import com.ruivo.appraisal.experience.ExperienceRules;
-import com.ruivo.appraisal.registry.ModDataComponents;
+import com.ruivo.appraisal.registry.StackData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -77,7 +77,7 @@ public class ExperienceDataCardItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         int stored = getStoredExperience(stack);
         tooltip.add(Component.translatable("tooltip.appraisal.experience_data_card.stored",
                 stored, ExperienceRules.CARD_CAPACITY).withStyle(ChatFormatting.GRAY));
@@ -93,11 +93,11 @@ public class ExperienceDataCardItem extends Item {
     }
 
     public static int getStoredExperience(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.STORED_EXPERIENCE.get(), 0);
+        return StackData.STORED_EXPERIENCE.read(stack);
     }
 
     public static void setStoredExperience(ItemStack stack, int value) {
-        stack.set(ModDataComponents.STORED_EXPERIENCE.get(),
+        StackData.STORED_EXPERIENCE.write(stack,
                 Mth.clamp(value, 0, ExperienceRules.CARD_CAPACITY));
     }
 

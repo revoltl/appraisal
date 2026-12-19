@@ -1,11 +1,11 @@
 {
-  "parent": "neoforge:item/default",
-  "loader": "neoforge:item_layers",
+  "parent": "minecraft:item/generated",
+  "loader": "forge:item_layers",
   "textures": {
     "layer0": "appraisal:item/appraiser_goggles",
     "layer1": "appraisal:item/appraiser_goggles_scan"
   },
-  "neoforge_data": {
+  "forge_data": {
     "layers": {
       "1": {
         "block_light": 15,

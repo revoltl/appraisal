@@ -11,7 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraftforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ public abstract class OreIntegration implements AppraisalIntegration {
         List<AppraisalOutput> merged = new ArrayList<>(recipe.outputs());
         for (OreEntry entry : candidates) {
             Optional<Holder.Reference<Item>> holder = BuiltInRegistries.ITEM
-                    .getHolder(ResourceLocation.parse(entry.id()));
+                    .getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,new ResourceLocation(entry.id())));
             if (holder.isEmpty()) {
                 continue;
             }
@@ -94,7 +94,7 @@ public abstract class OreIntegration implements AppraisalIntegration {
         if (merged.size() == recipe.outputs().size()) {
             return recipe;
         }
-        return new AppraisalRecipe(recipe.input(), merged, recipe.duration(), recipe.energy(),
+        return new AppraisalRecipe(recipe.getId(),recipe.input(), merged, recipe.duration(), recipe.energy(),
                 recipe.modes(), recipe.minLevel(), recipe.integrations());
     }
 
@@ -103,9 +103,9 @@ public abstract class OreIntegration implements AppraisalIntegration {
     private static int toolLevel(@Nullable Block block, OreEntry entry) {
         if (block == null || entry.toolLevel() > 3) return entry.toolLevel();
         var state = block.defaultBlockState();
-        if (state.is(Tags.Blocks.NEEDS_NETHERITE_TOOL) || state.is(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)) return 3;
-        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL) || state.is(BlockTags.INCORRECT_FOR_IRON_TOOL)) return 2;
-        if (state.is(BlockTags.NEEDS_IRON_TOOL) || state.is(BlockTags.INCORRECT_FOR_STONE_TOOL)) return 1;
+        if (state.is(net.minecraft.tags.BlockTags.create(new ResourceLocation("forge","needs_netherite_tool")))) return 3;
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return 2;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL)) return 1;
         if (state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(BlockTags.NEEDS_STONE_TOOL)
                 || state.is(Tags.Blocks.NEEDS_WOOD_TOOL)) return 0;
         return entry.toolLevel();

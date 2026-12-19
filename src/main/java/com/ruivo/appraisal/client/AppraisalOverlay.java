@@ -1,5 +1,6 @@
 package com.ruivo.appraisal.client;
 
+import com.ruivo.appraisal.registry.StackData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ruivo.appraisal.appraisal.AppraisalEngine;
 import com.ruivo.appraisal.appraisal.AppraisalLevels;
@@ -7,7 +8,7 @@ import com.ruivo.appraisal.item.MagnifyingGlassItem;
 import com.ruivo.appraisal.recipe.AppraisalOutput;
 import com.ruivo.appraisal.recipe.AppraisalRecipe;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,8 +22,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector4f;
 
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ public final class AppraisalOverlay {
     private static final int PANEL_COLOR = 0xC0101010;
 
     private static final ResourceLocation LEVEL_FRAME =
-            ResourceLocation.fromNamespaceAndPath("appraisal", "textures/gui/level_frame.png");
+            new ResourceLocation("appraisal", "textures/gui/level_frame.png");
 
     private record OutputLine(ItemStack stack, Component text, int level) {
     }
@@ -71,7 +72,6 @@ public final class AppraisalOverlay {
             return;
         }
         visible = false;
-
 
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
@@ -103,7 +103,7 @@ public final class AppraisalOverlay {
         }
 
         int playerLevel = AppraisalLevels.of(player, tool);
-        var plugins = tool.get(com.ruivo.appraisal.registry.ModDataComponents.TOOL_PLUGINS.get());
+        var plugins = StackData.TOOL_PLUGINS.read(tool);
         // Charging can replace the entire client stack without changing a single plugin.
         boolean changed = plugins != lastPlugins && !samePlugins(plugins, lastPlugins);
         lastPlugins = plugins;
@@ -121,7 +121,7 @@ public final class AppraisalOverlay {
                 (float) (anchorWorld.y - camera.y),
                 (float) (anchorWorld.z - camera.z),
                 1.0F);
-        point.mul(event.getModelViewMatrix());
+        point.mul(event.getPoseStack().last().pose());
         point.mul(event.getProjectionMatrix());
         if (point.w() <= 0.0F) {
             return;
@@ -172,7 +172,7 @@ public final class AppraisalOverlay {
         if (!visible || OUTPUTS.size() <= VISIBLE_ROWS) {
             return;
         }
-        scrollOffset -= (int) Math.signum(event.getScrollDeltaY());
+        scrollOffset -= (int) Math.signum(event.getScrollDelta());
         scrollOffset = Mth.clamp(scrollOffset, 0, OUTPUTS.size() - VISIBLE_ROWS);
         event.setCanceled(true);
     }
@@ -222,7 +222,7 @@ public final class AppraisalOverlay {
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphics graphics, float deltaTracker) {
         if (!visible || levelLine == null) {
             return;
         }

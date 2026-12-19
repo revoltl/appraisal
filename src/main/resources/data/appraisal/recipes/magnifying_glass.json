@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G",
+    "S "
+  ],
+  "key": {
+    "G": { "tag": "forge:glass" },
+    "S": { "tag": "forge:rods/wooden" }
+  },
+  "result": {
+    "item": "appraisal:magnifying_glass",
+    "count": 1
+  }
+}

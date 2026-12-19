@@ -25,7 +25,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,7 +36,7 @@ public class AppraisalJeiPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath("appraisal", "jei_plugin");
+        return new ResourceLocation("appraisal", "jei_plugin");
     }
 
     @Override
@@ -66,30 +65,30 @@ public class AppraisalJeiPlugin implements IModPlugin {
                 .getAllRecipesFor(ModRecipes.APPRAISAL_TYPE.get())
                 .stream()
                 .sorted(Comparator
-                        .comparingInt((RecipeHolder<AppraisalRecipe> holder) -> holder.value().minLevel())
-                        .thenComparing(holder -> holder.id().toString()))
-                .map(holder -> AppraisalEngine.augment(holder.value()))
+                        .comparingInt((AppraisalRecipe holder) -> holder.minLevel())
+                        .thenComparing(holder -> holder.getId().toString()))
+                .map(holder -> AppraisalEngine.augment(holder))
                 .toList();
         registration.addRecipes(AppraisalRecipeCategory.TYPE, recipes);
 
         List<NeutronGuideRecipe> neutronRecipes = level.getRecipeManager()
                 .getAllRecipesFor(ModRecipes.NEUTRON_GUIDE_TYPE.get())
                 .stream()
-                .map(RecipeHolder::value)
+
                 .toList();
         registration.addRecipes(NeutronGuideRecipeCategory.TYPE, neutronRecipes);
 
         List<DecayGenerationRecipe> decayRecipes = level.getRecipeManager()
                 .getAllRecipesFor(ModRecipes.DECAY_GENERATION_TYPE.get())
                 .stream()
-                .map(RecipeHolder::value)
+
                 .toList();
         registration.addRecipes(DecayGenerationRecipeCategory.TYPE, decayRecipes);
 
         List<CoolantRecipe> coolantRecipes = level.getRecipeManager()
                 .getAllRecipesFor(ModRecipes.COOLANT_TYPE.get())
                 .stream()
-                .map(RecipeHolder::value)
+
                 .toList();
         registration.addRecipes(CoolantJeiCategory.TYPE, coolantRecipes);
     }

@@ -28,7 +28,7 @@ import java.util.Locale;
 public final class NeutronGuideRecipeCategory implements IRecipeCategory<NeutronGuideRecipe> {
 
     public static final RecipeType<NeutronGuideRecipe> TYPE = new RecipeType<>(
-            ResourceLocation.fromNamespaceAndPath("appraisal", "05_neutron_guide"),
+            new ResourceLocation("appraisal", "05_neutron_guide"),
             NeutronGuideRecipe.class);
 
     private static final int WIDTH = 160;
@@ -43,9 +43,11 @@ public final class NeutronGuideRecipeCategory implements IRecipeCategory<Neutron
 
     private final IDrawable background;
     private final IDrawable icon;
+    private final JeiSlotBackground slotBackground;
     private final IDrawableAnimated arrow;
 
     public NeutronGuideRecipeCategory(IGuiHelper guiHelper) {
+        this.slotBackground = new JeiSlotBackground(guiHelper);
         this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(
                 new ItemStack(ModItems.PLUTONIUM_TITANIUM_THALLIUM.get()));
@@ -95,9 +97,9 @@ public final class NeutronGuideRecipeCategory implements IRecipeCategory<Neutron
     @Override
     public void draw(NeutronGuideRecipe recipe, IRecipeSlotsView slotsView, GuiGraphics graphics,
                      double mouseX, double mouseY) {
-        JeiSlotBackground.draw(graphics, INPUT_X, INPUT_Y);
+        slotBackground.draw(graphics, INPUT_X, INPUT_Y);
         for (int index = 0; index < recipe.results().size(); index++) {
-            JeiSlotBackground.draw(graphics, OUTPUT_X + index * SLOT, OUTPUT_Y);
+            slotBackground.draw(graphics, OUTPUT_X + index * SLOT, OUTPUT_Y);
         }
         arrow.draw(graphics, ARROW_X, ARROW_Y);
         Font font = Minecraft.getInstance().font;

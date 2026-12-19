@@ -1,26 +1,17 @@
 package com.ruivo.appraisal.recipe;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * 冷却液配方查询输入。只携带流体，不涉及物品槽。
  */
-public record CoolantRecipeInput(FluidStack fluid) implements RecipeInput {
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return ItemStack.EMPTY;
+public final class CoolantRecipeInput extends net.minecraft.world.SimpleContainer {
+    private final FluidStack fluid;
+    public CoolantRecipeInput(FluidStack value) {
+        super(1);
+        this.fluid=value;
     }
-
-    @Override
-    public int size() {
-        return 1;
-    }
-
-    public Fluid fluidType() {
-        return fluid.getFluid();
-    }
+    public FluidStack fluid() {return fluid;}
+    public Fluid fluidType(){return fluid.getFluid();}
 }

@@ -11,7 +11,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 public final class SharingOverlay {
     private static final class Outline extends RenderType {
@@ -21,7 +21,7 @@ public final class SharingOverlay {
         }
 
         static final RenderType TYPE = create("sharing_outline", DefaultVertexFormat.POSITION_COLOR_NORMAL,
-                VertexFormat.Mode.LINES, 1536, CompositeState.builder()
+                VertexFormat.Mode.LINES, 1536, false, false, CompositeState.builder()
                         .setShaderState(RENDERTYPE_LINES_SHADER)
                         .setDepthTestState(NO_DEPTH_TEST)
                         .setWriteMaskState(COLOR_WRITE)
@@ -67,10 +67,10 @@ public final class SharingOverlay {
         // The four vertical edges span the entire build height, independent of tower altitude.
         for (int i = 0; i < 4; ++i) {
             int px = x + (i & 1) * 16, pz = z + (i >> 1) * 16;
-            lines.addVertex(pose.last(), px, level.getMinBuildHeight(), pz)
-                    .setColor(0.45f, 0.75f, 1f, alpha * 0.48f).setNormal(pose.last(), 0, 1, 0);
-            lines.addVertex(pose.last(), px, level.getMaxBuildHeight(), pz)
-                    .setColor(0.45f, 0.75f, 1f, alpha * 0.48f).setNormal(pose.last(), 0, 1, 0);
+            lines.vertex(pose.last().pose(), px, level.getMinBuildHeight(), pz)
+                    .color(0.45f, 0.75f, 1f, alpha * 0.48f).normal(pose.last().normal(), 0, 1, 0).endVertex();
+            lines.vertex(pose.last().pose(), px, level.getMaxBuildHeight(), pz)
+                    .color(0.45f, 0.75f, 1f, alpha * 0.48f).normal(pose.last().normal(), 0, 1, 0).endVertex();
         }
         // NO_DEPTH_TEST leaves existing GL state untouched in 1.21.1.
         RenderSystem.disableDepthTest();

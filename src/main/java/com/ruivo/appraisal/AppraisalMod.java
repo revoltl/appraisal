@@ -9,42 +9,32 @@ import com.ruivo.appraisal.command.AppraisalCommands;
 import com.ruivo.appraisal.compat.CuriosGogglesCompat;
 import com.ruivo.appraisal.compat.Integrations;
 import com.ruivo.appraisal.compat.ftbultimine.FTBUltimineCompat;
-import com.ruivo.appraisal.item.ScannerEnergyStorage;
+
 import com.ruivo.appraisal.item.AppraiserGoggles;
-import com.ruivo.appraisal.machine.AppraisalMachineBlockEntity;
+
 import com.ruivo.appraisal.machine.CoolantSystem;
-import com.ruivo.appraisal.machine.DecayGeneratorBlockEntity;
-import com.ruivo.appraisal.machine.LavaGeneratorBlockEntity;
-import com.ruivo.appraisal.machine.ModelTrainerBlockEntity;
-import com.ruivo.appraisal.machine.PluginBoxBlockEntity;
-import com.ruivo.appraisal.machine.NeutronGuideTowerBlockEntity;
+
 import com.ruivo.appraisal.machine.RecipeEpoch;
 import com.ruivo.appraisal.plugin.PluginTooltipHandler;
-import com.ruivo.appraisal.registry.ModAttachments;
 import com.ruivo.appraisal.registry.ModAttributes;
 import com.ruivo.appraisal.registry.ModBlockEntities;
 import com.ruivo.appraisal.registry.ModBlocks;
-import com.ruivo.appraisal.registry.ModDataComponents;
+
 import com.ruivo.appraisal.registry.ModEffects;
 import com.ruivo.appraisal.registry.ModItems;
 import com.ruivo.appraisal.registry.ModMenus;
 import com.ruivo.appraisal.registry.ModPotions;
 import com.ruivo.appraisal.registry.ModRecipes;
 import com.ruivo.appraisal.registry.ModTabs;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.minecraftforge.api.distmarker.Dist;
+
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -56,48 +46,38 @@ public final class AppraisalMod {
     public static final String MOD_ID = "appraisal";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public AppraisalMod(IEventBus modBus, ModContainer container) {
-        modBus.addListener(AppraisalMachineBlockEntity::registerCapabilities);
-        modBus.addListener(NeutronGuideTowerBlockEntity::registerCapabilities);
-        modBus.addListener(DecayGeneratorBlockEntity::registerCapabilities);
-        modBus.addListener(ModelTrainerBlockEntity::registerCapabilities);
-        modBus.addListener(PluginBoxBlockEntity::registerCapabilities);
-        modBus.addListener(LavaGeneratorBlockEntity::registerCapabilities);
+    public AppraisalMod() {
+        var modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+        var container = net.minecraftforge.fml.ModLoadingContext.get();
         com.ruivo.appraisal.network.ModNetwork.register(modBus);
-        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Reloading.class, event -> {
+        modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Reloading event) -> {
             if (event.getConfig().getSpec() != AppraisalConfig.SPEC) return;
-            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server != null) server.execute(() -> com.ruivo.appraisal.machine.PluginSharing.reload(server));
         });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.OnDatapackSyncEvent.class, event -> {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.OnDatapackSyncEvent event) -> {
             if (event.getPlayer() == null) com.ruivo.appraisal.machine.PluginSharing.reload(event.getPlayerList().getServer());
         });
-        ModDataComponents.register(modBus);
         ModBlocks.register(modBus);
         ModItems.register(modBus);
-        modBus.addListener(RegisterCapabilitiesEvent.class, event ->
-                event.registerItem(Capabilities.EnergyStorage.ITEM,
-                        (stack, context) -> new ScannerEnergyStorage(stack),
-                        ModItems.ELECTRIC_SCANNER.get()));
+        com.ruivo.appraisal.registry.ModEnchantments.ALL.register(modBus);
         ModBlockEntities.register(modBus);
         ModMenus.register(modBus);
         ModRecipes.register(modBus);
         ModTabs.register(modBus);
-        ModAttachments.register(modBus);
         ModAttributes.register(modBus);
         ModEffects.register(modBus);
         ModPotions.register(modBus);
 
-        NeoForge.EVENT_BUS.addListener(AppraisalCommands::register);
-        NeoForge.EVENT_BUS.addListener(AppraisalLevels::onPlayerLogin);
-        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerLogin);
-        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerRespawn);
-        NeoForge.EVENT_BUS.addListener(AppraiserGoggles::onEquipmentChange);
-        NeoForge.EVENT_BUS.addListener(MendeleevBrewing::register);
-        NeoForge.EVENT_BUS.addListener(PluginTooltipHandler::onTooltip);
-        NeoForge.EVENT_BUS.addListener(AppraisalMod::onAddReloadListener);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.TagsUpdatedEvent.class,
-                event -> AppraisalEngine.invalidateIntegrations());
+        MinecraftForge.EVENT_BUS.addListener(AppraisalCommands::register);
+        MinecraftForge.EVENT_BUS.addListener(AppraisalLevels::onPlayerLogin);
+        MinecraftForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerLogin);
+        MinecraftForge.EVENT_BUS.addListener(AppraiserGoggles::onPlayerRespawn);
+        MinecraftForge.EVENT_BUS.addListener(AppraiserGoggles::onEquipmentChange);
+        modBus.addListener(MendeleevBrewing::register);
+        MinecraftForge.EVENT_BUS.addListener(PluginTooltipHandler::onTooltip);
+        MinecraftForge.EVENT_BUS.addListener(AppraisalMod::onAddReloadListener);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent event) -> AppraisalEngine.invalidateIntegrations());
 
         boolean hasCurios = ModList.get().isLoaded("curios");
         if (hasCurios) {
@@ -106,10 +86,8 @@ public final class AppraisalMod {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init(modBus);
             if (hasCurios) {
-                modBus.addListener(FMLClientSetupEvent.class,
-                        event -> event.enqueueWork(CuriosGogglesCompat.Client::register));
+                modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CuriosGogglesCompat.Client::register));
             }
-            container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         }
 
         Integrations.registerAll();
